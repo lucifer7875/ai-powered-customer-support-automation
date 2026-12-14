@@ -20,16 +20,25 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | Phase | Name | Tickets | Plan days | Milestone | Branch | PR | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | Project setup | BE-003 + starter, toolkits, requirements | - | - | `chore/project-setup` | #1 | Done |
-| 1 | Foundation | BE-001, BE-002, FE-002, BE-004 | 1-4 | M1 (backend) | `feat/phase-1-foundation` | - | Ready for review |
-| 2 | Frontend shell | FE-001, FE-003 | 5 | M1 | `feat/phase-2-frontend-shell` | - | Not started |
-| 3 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-3-ai-agents` | - | Not started |
-| 4 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-4-pipeline-apis` | - | Not started |
-| 5 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-5-ticket-ui` | - | Not started |
-| 6 | KB UI + analytics | BE-013, FE-008, FE-009 | 15-16 | M3 | `feat/phase-6-kb-analytics` | - | Not started |
-| 7 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-7-hardening` | - | Not started |
-| 8 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-8-docs-demo` | - | Not started |
+| 1 | Foundation | BE-001, BE-002, FE-002, BE-004 | 1-4 | M1 (backend) | `feat/phase-1-foundation` | #2 | Done |
+| 2 | Frontend shell | FE-001, FE-003 | 5 | M1 | `feat/phase-2-frontend-shell` | - | Ready for review |
+| 3 | Auth service | BE-018, BE-019, BE-020, BE-021, BE-022 | auth ext. | M1b (backend) | `feat/phase-3-auth-service` | - | Not started |
+| 4 | Protect ticket service | BE-023 | auth ext. | M1b (backend) | `feat/phase-4-protect-tickets` | - | Not started |
+| 5 | Theme + auth screens | FE-014, FE-015, FE-016 | auth ext. | M1b (UI) | `feat/phase-5-auth-ui` | - | Not started |
+| 6 | Users + roles UI | FE-017, FE-018 | auth ext. | M1b | `feat/phase-6-users-roles-ui` | - | Not started |
+| 7 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-7-ai-agents` | - | Not started |
+| 8 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-8-pipeline-apis` | - | Not started |
+| 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | - | Not started |
+| 10 | KB UI + analytics | BE-013, FE-008, FE-009 | 15-16 | M3 | `feat/phase-10-kb-analytics` | - | Not started |
+| 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Not started |
+| 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Not started |
 
-**Current phase:** Phase 1 (ready for review: waiting for Hardik's checks and merge).
+**Current phase:** Phase 2 (ready for review: committed by Hardik as `a6f6055`, PR to `main` pending).
+Phase 1 is merged (PR #2). Next: Phase 3 (auth service), waiting for "go" after Phase 2 merges.
+
+**Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
+users, editable roles over predefined rights, Super Admin, theme + logo, animated auth screens). The AI phases moved
+from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-requirements` (stacked on Phase 2).
 
 ---
 
@@ -38,7 +47,7 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | Decision | Value | Decided |
 | --- | --- | --- |
 | Embeddings | Voyage AI `voyage-3.5-lite`, 1024 dimensions (`input_type="document"` for articles, `"query"` for search) | 2026-12-14 |
-| LLM provider / model | Open: decided at Phase 3 kick-off (kept configurable in settings until then) | - |
+| LLM provider / model | Open: decided at Phase 7 kick-off (kept configurable in settings until then) | - |
 | Hand-over | One branch + PR per phase; next phase branches from `main` after the merge | 2026-12-14 |
 | Local stack | Docker (Postgres + pgvector, backend, frontend) used to verify every phase | 2026-12-14 |
 | Ticket statuses | `NEW`, `AI_DRAFTED`, `ESCALATED`, `APPROVED`, `REJECTED`, `RESOLVED` | 2026-12-14 |
@@ -47,6 +56,16 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | Postgres image | `pgvector/pgvector:pg17`, published on `127.0.0.1:5433` (5432 is taken by a local Postgres) | 2026-12-14 |
 | Embedding size | `EMBEDDING_DIM = 1024` is a code constant in `app/models/kb_article.py`, not an env var (changing it needs a migration) | 2026-12-14 |
 | Build order | Backend API for a screen is always built before the screen (no invented endpoints) | 2026-12-14 |
+| Services | Two FastAPI microservices: `backend/` = ticket + CrewAI service (8000), new `auth-service/` (8001) with its own `auth_db` | 2026-12-14 (default) |
+| Session tokens | JWT RS256 access token (15 min) + rotating refresh token (7 days), both httpOnly cookies; ticket service verifies with the public key | 2026-12-14 (default) |
+| Browser to services | One origin through the Vite dev proxy (`/api/auth`, `/api/users`, `/api/roles`, `/api/permissions` -> auth, rest -> tickets) | 2026-12-14 (default) |
+| Reset email | SMTP; Mailpit catches emails locally (UI on 8025) | 2026-12-14 (default) |
+| Rights | Predefined modules x rights (tickets, kb, dashboard, users, roles); roles editable; Super Admin system role has every right | 2026-12-14 |
+| Default roles | Super Admin, Support Manager, Support Agent, Viewer (see backend requirement.md §4) | 2026-12-14 (default) |
+| Password policy | 8-15 characters, 1 uppercase, 1 lowercase, 1 number, 1 special; live checklist on reset / change / user create | 2026-12-14 |
+| Brand | Name "SupportDesk"; Claude shows 2 colour options in FE-014, Hardik picks one | 2026-12-14 (default) |
+| Phase order | Auth phases (3-6) before the AI phases (7-12) | 2026-12-14 (default) |
+| Commits and pushes | Claude never commits or pushes until Hardik says so, and asks before any push. Claude leaves the work uncommitted with suggested commit messages and a PR description | 2026-12-14 |
 
 ---
 
@@ -59,10 +78,12 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
    - never `--no-verify`, never bypass hooks.
 3. **Checks** (all must pass):
    - Backend: `cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/pyright && .venv/bin/pytest`
+   - Auth service (from Phase 3): `cd auth-service && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/pyright && .venv/bin/pytest`
    - Frontend: `cd frontend && npm run lint && npm run typecheck && npm test`
    - Stack: `docker compose up -d`, `docker compose ps` healthy, `curl localhost:8000/health`, open `http://localhost:5173`
-4. **Hand-over**: Conventional Commits, push, PR with tickets covered, what changed, how to test
-   (curl / screenshots), known gaps, and the phase's "Hardik checks" list as a checklist.
+4. **Hand-over**: work is left **uncommitted**; Claude gives Conventional Commit messages and a PR description
+   (tickets covered, what changed, how to test, known gaps, the phase's "Hardik checks" list).
+   Claude commits or pushes only when Hardik says so, and always asks before a push.
    Ticket `Status` set to `Done` in the ticket files. Tracker above set to `Ready for review`.
 5. **Hardik reviews and tests.** Feedback is fixed on the same branch (`Changes requested` -> `Ready for review`).
 6. **Hardik merges** and says to move on. Tracker set to `Done`, log entry added, next phase set to `Waiting for go`.
@@ -113,7 +134,7 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 - FE-001: `frontend/docs/features/screen-map.md` (screens, fields, actions, API per screen, enum labels / tones).
 - FE-003: app name + `homePath` `/tickets` in `app/shared/constants/app.ts`; routes `_admin._index.tsx` (redirect),
   `_admin.tickets._index.tsx`, `_admin.tickets.new.tsx`, `_admin.tickets.$id.tsx`, `_admin.kb.tsx`,
-  `_admin.dashboard.tsx` (sample dashboard moves here until Phase 6); modules `tickets/`, `kb/`;
+  `_admin.dashboard.tsx` (sample dashboard moves here until Phase 10); modules `tickets/`, `kb/`;
   sidebar in `app/shared/constants/nav.ts`; `app/shared/lib/api.ts` (`apiGet/Post/Put/Delete`, error body ->
   `ApiError`, `API_URL` moved from `upload.ts`); `app/shared/lib/api-types.ts`; labels / tones in
   `app/shared/constants/status.ts`.
@@ -124,8 +145,81 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 - [ ] all 5 routes reachable from the sidebar; `/` redirects to `/tickets`
 - [ ] breadcrumbs and tab titles correct
 - [ ] api client test maps a server error to `ApiError`
+- [ ] a failing page shows the error inside the shell with "Try again" (covered by `_admin.test.tsx`)
+- [ ] screen map `frontend/docs/features/screen-map.md` agreed, including its 3 contract points for Phase 8
 
-## Phase 3: AI agents
+## Phase 3: Auth service
+
+**Tickets:** BE-018, BE-019, BE-020, BE-021, BE-022
+
+**Kick-off check:** confirm the "(default)" decisions above (services, tokens, proxy, Mailpit, roles, order).
+
+**Build**
+- BE-018: `auth-service/` with the `backend/` boilerplate; `auth_db` created by a Postgres init script; Compose
+  services `auth-service` (8001) and `mailpit` (8025); `scripts/generate-jwt-keys.sh` -> git-ignored `secrets/`;
+  hooks cover `auth-service/`.
+- BE-019: models `User`, `Role`, `Permission`, `role_permissions`, `RefreshToken`, `PasswordResetToken`;
+  `app/core/permissions.py` (fixed modules x rights); idempotent seed (permissions, Super Admin role, default
+  roles, first Super Admin user from `.env`).
+- BE-020: login (lockout 5 tries / 15 min), refresh (rotation + reuse detection), logout, me;
+  `CurrentUser` + `require_permission`.
+- BE-021: password policy function; change / forgot / reset password; reset email via SMTP.
+- BE-022: users CRUD, roles CRUD, `GET /api/permissions`; last-Super-Admin and system-role protections.
+
+**Hardik checks**
+- [ ] `docker compose up`: postgres, backend, auth-service, frontend, mailpit all healthy
+- [ ] Swagger `http://localhost:8001/docs`: log in as the seeded Super Admin, `me` shows every permission
+- [ ] 5 wrong passwords lock the account; forgot password email arrives in Mailpit; the link works once
+- [ ] passwords breaking any rule (8-15, upper, lower, number, special) are rejected
+- [ ] Super Admin role cannot be edited / deleted; the last Super Admin cannot be removed
+- [ ] `secrets/` and `.env` never show in `git status`
+
+## Phase 4: Protect ticket service
+
+**Tickets:** BE-023
+
+**Build**
+- `backend/app/core/auth.py` (verify the cookie token with the public key), `require_permission` dependency,
+  rights on every ticket endpoint per BE-023's table; test key pair fixture; 401 / 403 tests.
+
+**Hardik checks**
+- [ ] ticket endpoints return 401 without login and 403 without the right
+- [ ] with a Super Admin token everything still works (Swagger / curl with the cookie)
+
+## Phase 5: Theme + auth screens
+
+**Tickets:** FE-014, FE-015, FE-016
+
+**Kick-off:** Claude shows 2 colour options (UI/UX Pro Max) and the logo; Hardik picks.
+
+**Build**
+- FE-014: tokens in `app/styles/app.css` (light + dark), `public/logo.svg`, favicon, `BrandLogo`.
+- FE-015: `modules/auth/pages/` for login, forgot, reset and change password screens; split auth layout
+  with animations (CSS / `tw-animate-css`, reduced motion respected); `PASSWORD_RULES` length 8-15 with the live
+  `PasswordChecklist`.
+- FE-016: Vite proxy + Compose wiring; `_admin.tsx` loader with `/api/auth/me` and login redirect; refresh-and-retry
+  in `api.ts`; `can()` permission helper; nav / pages / buttons by right; header user menu (change password, log out).
+
+**Hardik checks**
+- [ ] colours and logo approved; light and dark both readable
+- [ ] login, forgot, reset and change password work end to end (reset email from Mailpit); animations smooth
+- [ ] the checklist shows every rule live while typing on reset / change password
+- [ ] logged out -> any page goes to login and back after login; a Viewer sees no create / delete buttons
+
+## Phase 6: Users + roles UI
+
+**Tickets:** FE-017, FE-018
+
+**Build**
+- FE-017: `/users` list (search, role, active, paging in URL), `EntitySheet` create / edit, delete confirm.
+- FE-018: `/roles` list, role editor with the modules x rights grid, Super Admin read-only.
+
+**Hardik checks**
+- [ ] create a user with a role, log in as them, see only what the role allows
+- [ ] change a role's rights; the user sees the change within 15 minutes (or after logging in again)
+- [ ] error cases: duplicate email, last Super Admin, role in use, Super Admin locked
+
+## Phase 7: AI agents
 
 **Tickets:** BE-005, BE-006, BE-007, BE-008
 
@@ -148,7 +242,7 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 - [ ] Flow over 20 samples: urgent / ambiguous escalated, others drafted with sources
 - [ ] first accuracy reading and timing printed
 
-## Phase 4: Pipeline + review APIs
+## Phase 8: Pipeline + review APIs
 
 **Tickets:** BE-009, BE-010, BE-011, BE-012
 
@@ -166,7 +260,7 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 - [ ] approve, edit + approve, reject, resolve follow the status rules; invalid transition -> 409
 - [ ] editing a KB article changes search results
 
-## Phase 5: Ticket UI
+## Phase 9: Ticket UI
 
 **Tickets:** FE-004, FE-005, FE-006, FE-007
 
@@ -183,7 +277,7 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 - [ ] loading, empty and error states on every screen
 - [ ] keyboard only works; layout fine at 360px width
 
-## Phase 6: KB UI + analytics
+## Phase 10: KB UI + analytics
 
 **Tickets:** BE-013, FE-008, FE-009
 
@@ -197,7 +291,7 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 - [ ] KB add / edit / delete works and changes AI answers
 - [ ] dashboard numbers match the analytics API
 
-## Phase 7: Hardening + testing
+## Phase 11: Hardening + testing
 
 **Tickets:** BE-014, FE-010, BE-015, FE-011
 
@@ -212,7 +306,7 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 - [ ] average AI processing time < 60 s
 - [ ] a failed run shows the banner and "Retry AI" recovers it
 
-## Phase 8: Docs + demo
+## Phase 12: Docs + demo
 
 **Tickets:** BE-016, FE-012, BE-017, FE-013
 
@@ -230,10 +324,11 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 
 | Metric | Target | Measured in |
 | --- | --- | --- |
-| Classification accuracy on 20 labelled tickets | >= 80% | Phase 7 |
-| AI drafts approved without edits | >= 60% | Phase 6 dashboard, Phase 8 demo |
-| Average AI processing time per ticket | < 60 s | Phase 3, Phase 7 |
-| Whole stack starts with one command | `docker compose up` | Phase 1, Phase 8 |
+| Classification accuracy on 20 labelled tickets | >= 80% | Phase 11 |
+| AI drafts approved without edits | >= 60% | Phase 10 dashboard, Phase 12 demo |
+| Average AI processing time per ticket | < 60 s | Phase 7, Phase 11 |
+| Whole stack starts with one command | `docker compose up` | Phase 1, Phase 12 |
+| Every endpoint and screen respects the user's rights | 401 / 403 tested, UI hides forbidden actions | Phase 4, Phase 5, Phase 6 |
 
 ## Open items
 
@@ -243,7 +338,11 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
   fixed in Phase 0: refresh with `/setup-project-context`.
 - Docker Desktop VM has about 3.8 GB RAM; the first frontend image build crashed the daemon once (fixed by
   installing as the `node` user instead of `chown -R node_modules`). Raise the VM memory if builds fail again.
-- `frontend/app/shared/lib/upload.ts` posts to `/api/v1/uploads`, which the backend does not serve (handled in Phase 2).
+- `frontend/app/shared/lib/upload.ts` posts to `/api/v1/uploads`, which the backend does not serve. No screen uploads
+  files in this POC, so it stays unused (decide in Phase 12 whether to remove it).
+- Contract points for Phase 8 (from the screen map): flat classification fields on ticket detail, `sources` for a
+  deleted KB article, no time series in analytics (FE-009 shows breakdown bars instead of the trend chart).
+- The `/dashboard` chunk is over 500 kB (Recharts, from the starter); revisit in FE-009.
 
 ## Progress log
 
@@ -255,3 +354,11 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 2026-12-14 | 1 | "go" received, defaults confirmed, work started on `feat/phase-1-foundation` |
 | 2026-12-14 | 1 | Built: architecture doc, 20 sample tickets, 5 models + first migration, ticket CRUD, Docker Compose stack; 45 tests, ruff, pyright clean; stack verified healthy |
 | 2026-12-14 | 1 | Ready for review |
+| 2026-12-14 | 1 | Feature doc `backend/docs/features/tickets.md` added; Hardik committed it (`d6da496`) and pushed the branch |
+| 2026-12-14 | 2 | "go" received; branch `feat/phase-2-frontend-shell` created from `feat/phase-1-foundation` (stacked) |
+| 2026-12-14 | - | New rule: no commit or push until Hardik says so |
+| 2026-12-14 | 2 | Built: screen map, app identity, 5 routes + `/` redirect, sidebar, API client + types, enum labels / tones, shell error boundary; 75 tests, lint, typecheck, build clean; served by the Docker frontend |
+| 2026-12-14 | 2 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
+| 2026-12-14 | 1 | Merged as PR #2 |
+| 2026-12-14 | 2 | Hardik committed Phase 2 (`a6f6055`); PR to `main` pending |
+| 2026-12-14 | - | Scope change: auth extension (BE-018 to BE-023, FE-014 to FE-018) added as phases 3-6; AI phases renumbered to 7-12; requirements updated on branch `docs/auth-requirements` |

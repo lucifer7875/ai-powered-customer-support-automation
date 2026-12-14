@@ -5,7 +5,7 @@ Updated: 2026-12-14
 ## Overview
 Customer support tickets: create, list (filters, search, sort, paging), get and delete under `/api/tickets`.
 A ticket holds the customer message, its lifecycle status and the AI classification (empty until the AI run
-fills it in, from Phase 4).
+fills it in, from BE-009).
 
 ## Why
 Every later feature (AI runs, replies, review actions, dashboard) hangs off a ticket. BE-004 gives the web form and
@@ -96,8 +96,8 @@ DB state, every sample ticket, 422 `field_errors`, rejected extra fields, filter
 `' OR 1=1 --`, priority rank sort, default order, paging limits, 404, bad ids and cascade delete.
 
 ## Limitations
-- Creating a ticket does not start the AI yet (Phase 4, BE-009).
-- No update endpoint; status changes come with the review actions (Phase 4, BE-011).
+- Creating a ticket does not start the AI yet (BE-009).
+- No update endpoint; status changes come with the review actions (BE-011).
 - Search is a simple `ILIKE` on subject and body (no full-text index).
 
 ## Changelog

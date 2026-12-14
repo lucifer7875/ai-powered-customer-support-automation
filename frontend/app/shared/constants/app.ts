@@ -4,11 +4,11 @@
  */
 export const APP = {
   /** Wordmark and sidebar logo (first letter). */
-  name: 'Acme',
-  /** Browser tab suffix: `Dashboard · Acme Admin`. */
-  title: 'Acme Admin',
-  /** The landing page (sidebar logo link). */
-  homePath: '/',
+  name: 'SupportDesk',
+  /** Browser tab suffix: `Tickets · SupportDesk AI`. */
+  title: 'SupportDesk AI',
+  /** The landing page (sidebar logo link, `/` redirects here). */
+  homePath: '/tickets',
   /** `Intl` locale for numbers, money and dates. */
   locale: 'en-US',
   /** ISO 4217 currency for `formatCurrency`. */

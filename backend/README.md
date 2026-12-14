@@ -38,7 +38,7 @@ docker compose down             # stop (add -v to also delete the database volum
 - Compose Postgres is published on `127.0.0.1:5433` (not 5432, so it does not clash with a local Postgres).
   To run the backend outside Docker against it, use
   `DATABASE_URL=postgresql+psycopg://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5433/<POSTGRES_DB>` in `.env`.
-- `backend/.env` is optional for Compose until Phase 3 (API keys). Compose sets `DATABASE_URL` itself.
+- `backend/.env` is optional for Compose until the AI tickets (BE-005 onwards) need API keys. Compose sets `DATABASE_URL` itself.
 
 ## Commands
 

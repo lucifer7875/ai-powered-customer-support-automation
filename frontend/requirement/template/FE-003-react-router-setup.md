@@ -11,7 +11,7 @@
 | Estimate        | 8 h                        |
 | Actual          | -                          |
 | Owner           | Hardik Rajput              |
-| Status          | Not Started                |
+| Status          | Done                       |
 | Depends on      | FE-001                     |
 | Blocks          | FE-004, FE-008, FE-009     |
 
