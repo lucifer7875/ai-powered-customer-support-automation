@@ -1,0 +1,93 @@
+# Git hooks for backend/ (pre-commit framework). Setup: backend/.claude/skills/code-guidelines/core-skills/templates/git-hooks.md
+# Install once per clone: backend/.venv/bin/pre-commit install
+# Backend checks are scoped to ^backend/; the branch, commit-message and push-block checks apply to the whole repo.
+default_install_hook_types: [pre-commit, commit-msg, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  # ---------- pre-commit: fast checks on staged files ----------
+  - repo: local
+    hooks:
+      - id: block-env-files
+        name: block staged .env files (only .env.example is allowed)
+        language: fail
+        entry: ".env file staged. Remove it: git restore --staged <file>"
+        files: '(^|/)\.env($|\.)'
+        exclude: '\.env\.example$'
+      - id: branch-name
+        name: branch name matches backend/.claude/review-config.json
+        language: system
+        entry: python3 backend/.claude/scripts/check-git-names.py branch
+        pass_filenames: false
+        always_run: true
+      - id: core-skills-lock
+        name: core-skills is generated, do not edit
+        language: system
+        entry: python3 backend/.claude/scripts/check-core-skills-lock.py
+        pass_filenames: false
+        files: ^backend/\.claude/skills/code-guidelines/core-skills/
+
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: [--baseline, backend/.secrets.baseline]
+        files: ^backend/
+        exclude: ^backend/(\.secrets\.baseline|skills-lock\.json)$
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+        files: ^backend/
+      - id: debug-statements
+        files: ^backend/
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        files: ^backend/
+      - id: ruff-format
+        files: ^backend/
+
+  # ---------- commit-msg ----------
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v4.5.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+
+  # ---------- pre-push: heavier checks on the whole backend ----------
+  - repo: local
+    hooks:
+      - id: block-push-main
+        name: no direct push to main / master
+        language: system
+        entry: >-
+          sh -c 'b=$(git rev-parse --abbrev-ref HEAD);
+          if [ "$b" = main ] || [ "$b" = master ]; then echo "Direct push to $b is not allowed. Open a PR."; exit 1; fi'
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: backend-pyright
+        name: backend type-check (pyright)
+        language: system
+        entry: sh -c 'cd backend && .venv/bin/pyright'
+        pass_filenames: false
+        files: ^backend/
+        stages: [pre-push]
+      - id: backend-pytest
+        name: backend tests (pytest)
+        language: system
+        entry: sh -c 'cd backend && .venv/bin/pytest'
+        pass_filenames: false
+        files: ^backend/
+        stages: [pre-push]
+      - id: backend-pip-audit
+        name: backend dependency audit (pip-audit)
+        language: system
+        entry: sh -c 'cd backend && .venv/bin/pip-audit --skip-editable'
+        pass_filenames: false
+        files: ^backend/
+        stages: [pre-push]

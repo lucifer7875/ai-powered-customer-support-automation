@@ -1,0 +1,21 @@
+{
+  "baseBranch": "main",
+  "remote": "origin",
+  "docsIndex": "docs/README.md",
+  "docsDir": "docs/features",
+  "saveReports": true,
+  "reviewsDir": "docs/code-review",
+  "ticketPattern": null,
+  "branchPattern": "{type}/{slug}",
+  "branchTypes": ["feat", "fix", "chore", "docs", "refactor", "test"],
+  "exemptBranches": ["main", "master"],
+  "ignore": [
+    ".venv/**",
+    "*.egg-info/**",
+    ".pytest_cache/**",
+    ".ruff_cache/**",
+    "skills-lock.json",
+    ".secrets.baseline",
+    ".claude/skills/ponytail/**"
+  ]
+}
