@@ -97,8 +97,8 @@ services:
       JWT_AUTO_GENERATE_KEYS: "true"
       COOKIE_SECURE: "false"
       SUPERADMIN_NAME: ${SUPERADMIN_NAME:-Super Admin}
-      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
-      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-hardik.rajput@devitpl.com}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-Admin@123}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       FRONTEND_URL: http://localhost:5173
@@ -127,8 +127,11 @@ services:
   frontend:
     build: ./frontend
     environment:
-      # The browser calls the API, so this is the host-mapped ticket-service URL.
-      VITE_API_URL: http://localhost:8000
+      # Empty: the browser calls the app's own origin and Vite proxies /api to the services (FE-016),
+      # so the login cookies are first-party.
+      VITE_API_URL: ""
+      AUTH_API_PROXY: http://auth-service:8001
+      TICKET_API_PROXY: http://ticket-service:8000
     ports:
       - "127.0.0.1:5173:5173"
     volumes:
@@ -138,6 +141,8 @@ services:
       - ./frontend/public:/app/public:ro
     depends_on:
       ticket-service:
+        condition: service_healthy
+      auth-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:5173').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]

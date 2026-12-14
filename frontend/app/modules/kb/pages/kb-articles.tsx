@@ -5,7 +5,7 @@ import { PageHeader } from '~/shared/components/page-header';
 import { pageTitle } from '~/shared/constants/app';
 import type { RouteHandle } from '~/shared/constants/route-handle';
 
-export const handle: RouteHandle = { breadcrumb: 'Knowledge base' };
+export const handle: RouteHandle = { breadcrumb: 'Knowledge base', permission: 'kb.view' };
 
 export function meta() {
   return [{ title: pageTitle('Knowledge base') }];

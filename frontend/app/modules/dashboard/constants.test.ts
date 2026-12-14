@@ -1,4 +1,4 @@
-import { presetStart } from './constants';
+import { presetStart, readRange } from './constants';
 
 describe('dashboard › presetStart', () => {
   it.each([
@@ -24,4 +24,31 @@ describe('dashboard › presetStart', () => {
       expect(presetStart('year', today, month)).toBe(expected);
     },
   );
+});
+
+describe('dashboard › readRange', () => {
+  const today = '2026-10-30';
+  const read = (query: string) => readRange(new URLSearchParams(query), today);
+
+  it('should read a valid preset range from the URL', () => {
+    expect(read('range=7d&from=2026-10-24&to=2026-10-30')).toEqual({
+      range: { preset: '7d', from: '2026-10-24', to: '2026-10-30' },
+      valid: true,
+    });
+  });
+
+  it('should treat an unknown range name with valid dates as custom', () => {
+    expect(read('range=weird&from=2026-09-01&to=2026-09-07').range.preset).toBe('custom');
+  });
+
+  it.each([
+    ['no dates', ''],
+    ['a broken date', 'from=2026-13-xx&to=2026-10-30'],
+    ['from after to', 'from=2026-10-30&to=2026-10-01'],
+  ])('should fall back to the 30-day default for %s', (_case, query) => {
+    expect(read(query)).toEqual({
+      range: { preset: '30d', from: '2026-10-01', to: today },
+      valid: false,
+    });
+  });
 });

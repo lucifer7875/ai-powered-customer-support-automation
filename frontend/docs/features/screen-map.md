@@ -11,19 +11,41 @@ API shapes: `.claude/skills/code-guidelines/project-specific/templates/api-contr
 
 ## Routes
 
-| Route          | Screen                                  | Built in               | API                          |
-| -------------- | --------------------------------------- | ---------------------- | ---------------------------- |
-| `/`            | redirect to `/tickets` (`APP.homePath`) | FE-003                 | -                            |
-| `/tickets`     | Ticket list                             | FE-004                 | `GET /api/tickets`           |
-| `/tickets/new` | Create ticket                           | FE-004                 | `POST /api/tickets`          |
-| `/tickets/:id` | Ticket detail + live progress + review  | FE-005, FE-006, FE-007 | see below                    |
-| `/kb`          | Knowledge base                          | FE-008                 | `/api/kb/articles[/{id}]`    |
-| `/dashboard`   | Analytics                               | FE-009                 | `GET /api/analytics/summary` |
+| Route               | Screen                                    | Built in               | API                              |
+| ------------------- | ----------------------------------------- | ---------------------- | -------------------------------- |
+| `/login`            | Log in (`?redirectTo=` internal path)     | FE-015                 | `POST /api/auth/login`           |
+| `/forgot-password`  | Forgot password                           | FE-015                 | `POST /api/auth/forgot-password` |
+| `/reset-password`   | Set a new password (`?token=`)            | FE-015                 | `POST /api/auth/reset-password`  |
+| `/account/password` | Change password (signed in)               | FE-015                 | `POST /api/auth/change-password` |
+| `/`                 | redirect to `/dashboard` (`APP.homePath`) | FE-003, FE-016         | -                                |
+| `/tickets`          | Ticket list                               | FE-004                 | `GET /api/tickets`               |
+| `/tickets/new`      | Create ticket                             | FE-004                 | `POST /api/tickets`              |
+| `/tickets/:id`      | Ticket detail + live progress + review    | FE-005, FE-006, FE-007 | see below                        |
+| `/kb`               | Knowledge base                            | FE-008                 | `/api/kb/articles[/{id}]`        |
+| `/dashboard`        | Analytics                                 | FE-009                 | `GET /api/analytics/summary`     |
 
-Sidebar: Tickets, New ticket, Knowledge base, Dashboard. Every error inside the shell shows `RouteErrorBoundary`
-("not found", or the server message + request id + "Try again").
+Sidebar: Dashboard, Tickets, New ticket, Knowledge base; each item shows only with its right (`dashboard.view`,
+`tickets.view`, `tickets.create`, `kb.view`). Every `_admin` route needs a session (`GET /api/auth/me`), else it
+redirects to `/login?redirectTo=<page>`. A page whose right (`handle.permission`) the user lacks, or an API 403,
+shows "No access". Other errors inside the shell show `RouteErrorBoundary` ("not found", or the server message +
+request id + "Try again"). Topbar: user menu (name, email, role, Change password, Log out).
 
 ## Screens
+
+**Log in** (`/login`, split-screen auth layout, outside the shell)
+
+- Email + password. Already signed in: straight to `redirectTo` (or `/dashboard`). Wrong credentials: alert +
+  card shake; `ACCOUNT_DISABLED` / `ACCOUNT_LOCKED` messages from the server. Link to forgot password.
+
+**Forgot / reset password** (`/forgot-password`, `/reset-password?token=`)
+
+- Forgot: email, then the server's neutral "check your email" message (same answer for any email).
+- Reset: new password (8-15 chars, upper, lower, number, special; live checklist) + confirm. Bad or used token:
+  "link expired" state with a link to request a new one. Success: confirmation, then login after 2.5 s.
+
+**Change password** (`/account/password`, in the shell)
+
+- Current password, new password (checklist), confirm. `INVALID_CURRENT_PASSWORD` on the current field.
 
 **Ticket list** (`/tickets`)
 
@@ -69,8 +91,9 @@ Below `lg` the right column stacks under the left one.
 **Dashboard** (`/dashboard`)
 
 - KPI cards: total tickets, approved without edits %, escalation rate %, average processing seconds, failed runs.
-- Charts: tickets by category, by priority, by status. Optional `from` / `to` range in the URL.
-- All numbers come from the server (no UI maths). Sample data until FE-009.
+- Charts: tickets by category, by priority, by status (horizontal bars, each with a screen-reader table).
+- Range in the URL (`?range=<preset>&from&to`); a URL without valid dates is replaced by the last 30 days.
+- All numbers come from the server (no UI maths). No tickets in the range: zeros + "No data yet".
 
 ## Labels and tones
 
@@ -97,14 +120,15 @@ get, delete. Points to settle with the backend before the screens that need them
    `latest_run`, `reply` and `sources` next to them.
 2. A KB article deleted after a draft cited it: BE-012 keeps the id in the reply, so `sources` must still return
    it (for example `title: null`) and the UI shows "Deleted article". Confirm in BE-009.
-3. The starter dashboard has a trend chart over time; `GET /api/analytics/summary` has no time series. FE-009 shows
-   per-category / priority / status bars instead, unless BE-013 adds one.
+3. Settled: `GET /api/analytics/summary` has no time series, so FE-009 shows per-category / priority / status bars
+   (trend chart removed).
 
 ## Files
 
-- Routes `app/routes/_admin.*.tsx`; pages `app/modules/{tickets,kb,dashboard}/pages/`.
+- Routes `app/routes/_admin.*.tsx`, `app/routes/_auth.*.tsx`; pages `app/modules/{auth,tickets,kb,dashboard}/pages/`.
 - `app/shared/lib/api.ts`, `api-types.ts`; `app/shared/constants/{status,nav,app}.ts`.
 
 ## Changelog
 
 - 2026-12-14: Screen map, labels / tones and contract check (FE-001); shell routes in place (FE-003).
+- 2026-12-14: Auth screens, session guard, rights per page / nav, dashboard on real data (FE-015, FE-016, FE-009).

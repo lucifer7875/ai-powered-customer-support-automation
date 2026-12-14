@@ -1,12 +1,28 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { useLocation } from 'react-router';
 
 import type { RouteHandle } from '~/shared/constants/route-handle';
+import type { PermissionKey } from '~/shared/lib/api-types';
+import { ADMIN_ROUTE_ID } from '~/shared/lib/auth';
 import { ApiError } from '~/shared/lib/errors';
+import {
+  loggedOutHandlers,
+  makeUser,
+  meHandler,
+  summaryHandler,
+  VIEWER_PERMISSIONS,
+} from '~/shared/test/auth';
 import { renderRoutes } from '~/shared/test/render';
+import { server } from '~/shared/test/server';
 
-import AdminLayout, { ErrorBoundary } from './_admin';
+import AdminLayout, { clientLoader as adminLoader, ErrorBoundary } from './_admin';
 import IndexRedirect, { clientLoader as indexLoader } from './_admin._index';
-import Dashboard, { handle as dashboardHandle, meta as dashboardMeta } from './_admin.dashboard';
+import Dashboard, {
+  clientLoader as dashboardLoader,
+  handle as dashboardHandle,
+  meta as dashboardMeta,
+} from './_admin.dashboard';
 import KbArticles, { handle as kbHandle, meta as kbMeta } from './_admin.kb';
 import TicketDetail, { handle as detailHandle, meta as detailMeta } from './_admin.tickets.$id';
 import TicketList, { handle as listHandle, meta as listMeta } from './_admin.tickets._index';
@@ -16,7 +32,7 @@ interface ChildRoute {
   path: string;
   Component: () => React.ReactNode;
   handle?: RouteHandle;
-  loader?: () => unknown;
+  loader?: (args: { request: Request }) => unknown;
 }
 
 const PAGES: ChildRoute[] = [
@@ -24,39 +40,55 @@ const PAGES: ChildRoute[] = [
   { path: 'tickets/new', Component: NewTicket, handle: newHandle },
   { path: 'tickets/:id', Component: TicketDetail, handle: detailHandle },
   { path: 'kb', Component: KbArticles, handle: kbHandle },
-  { path: 'dashboard', Component: Dashboard, handle: dashboardHandle },
+  { path: 'dashboard', Component: Dashboard, handle: dashboardHandle, loader: dashboardLoader },
 ];
+
+/** Login screen stand-in that shows where the guard sent the user. */
+function LoginProbe() {
+  const { pathname, search } = useLocation();
+  return <h1>Login probe {pathname + search}</h1>;
+}
 
 function renderShell(entry: string, extraRoutes: ChildRoute[] = []) {
   return renderRoutes(
     [
       {
+        id: ADMIN_ROUTE_ID,
         path: '/',
         Component: AdminLayout,
         ErrorBoundary,
+        loader: adminLoader,
         children: [
           { index: true, loader: indexLoader, Component: IndexRedirect },
           ...PAGES,
           ...extraRoutes,
         ],
       },
+      { path: '/login', Component: LoginProbe },
     ],
     entry,
   );
 }
 
+/** Logged in with `permissions` (default: every right). */
+function loginAs(permissions?: PermissionKey[]) {
+  server.use(meHandler(makeUser(permissions)), summaryHandler());
+}
+
 /** The sidebar link (the breadcrumb's current page also has role="link" but no href). */
 const navLink = (label: string) =>
-  screen.getAllByRole('link', { name: label }).find((link) => link.hasAttribute('href'));
+  screen.queryAllByRole('link', { name: label }).find((link) => link.hasAttribute('href'));
 
 describe('_admin › routes', () => {
-  it('should redirect / to the ticket list', async () => {
+  beforeEach(() => loginAs());
+
+  it('should redirect / to the dashboard', async () => {
     renderShell('/');
 
-    expect(await screen.findByRole('heading', { name: 'Tickets', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard', level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'SupportDesk home' })).toHaveAttribute(
       'href',
-      '/tickets',
+      '/dashboard',
     );
   });
 
@@ -97,16 +129,109 @@ describe('_admin › routes', () => {
     expect(dashboardMeta()[0].title).toBe('Dashboard · SupportDesk AI');
   });
 
-  it('should not show any sign-in or account controls', async () => {
+  it('should show the user menu with name, role, change password and log out', async () => {
+    const { user } = renderShell('/tickets');
+
+    await user.click(await screen.findByRole('button', { name: 'User menu' }));
+
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getByText('Asha Rao')).toBeInTheDocument();
+    expect(within(menu).getByText('Super Admin')).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Change password' })).toHaveAttribute(
+      'href',
+      '/account/password',
+    );
+    expect(within(menu).getByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
+  });
+
+  it('should log out on the server, then go to the login screen', async () => {
+    let loggedOut = false;
+    server.use(
+      http.post('*/api/auth/logout', () => {
+        loggedOut = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { user } = renderShell('/tickets');
+
+    await user.click(await screen.findByRole('button', { name: 'User menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Log out' }));
+
+    expect(await screen.findByRole('heading', { name: 'Login probe /login' })).toBeInTheDocument();
+    expect(loggedOut).toBe(true);
+  });
+});
+
+describe('_admin › login guard and rights', () => {
+  it('should send a logged-out visitor to login with the page to come back to', async () => {
+    server.use(...loggedOutHandlers);
+
+    renderShell('/tickets/42?tab=reply');
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Login probe /login?redirectTo=%2Ftickets%2F42%3Ftab%3Dreply',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('should renew an expired session and stay on the page', async () => {
+    let meCalls = 0;
+    server.use(
+      http.get('*/api/auth/me', () => {
+        meCalls += 1;
+        // First call: access token expired; after the refresh the retry succeeds.
+        if (meCalls === 1) return HttpResponse.json({ code: 'UNAUTHENTICATED' }, { status: 401 });
+        return HttpResponse.json(makeUser());
+      }),
+      http.post('*/api/auth/refresh', () => HttpResponse.json(makeUser())),
+    );
+
+    renderShell('/tickets');
+
+    expect(await screen.findByRole('heading', { name: 'Tickets', level: 1 })).toBeInTheDocument();
+    expect(meCalls).toBe(2);
+  });
+
+  it('should hide nav items and buttons the role may not use (Viewer)', async () => {
+    loginAs(VIEWER_PERMISSIONS);
+
     renderShell('/tickets');
 
     await screen.findByRole('heading', { name: 'Tickets', level: 1 });
-    expect(screen.queryByRole('button', { name: /sign out/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /user menu/i })).not.toBeInTheDocument();
+    expect(navLink('Tickets')).toBeInTheDocument();
+    expect(navLink('Dashboard')).toBeInTheDocument();
+    expect(navLink('Knowledge base')).toBeInTheDocument();
+    expect(navLink('New ticket')).toBeUndefined();
+    expect(screen.queryByRole('link', { name: 'New ticket' })).not.toBeInTheDocument();
+  });
+
+  it('should show "No access" for a page whose right the role lacks', async () => {
+    loginAs(VIEWER_PERMISSIONS);
+
+    renderShell('/tickets/new');
+
+    expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'New ticket', level: 1 })).not.toBeInTheDocument();
+  });
+
+  it('should show "No access" when the API answers 403', async () => {
+    loginAs();
+    server.use(
+      http.get('*/api/analytics/summary', () =>
+        HttpResponse.json({ code: 'FORBIDDEN', message: 'No.' }, { status: 403 }),
+      ),
+    );
+
+    renderShell('/dashboard?range=7d&from=2026-12-08&to=2026-12-14');
+
+    expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument();
   });
 });
 
 describe('_admin › ErrorBoundary', () => {
+  beforeEach(() => loginAs());
+
   it('should show a failed load inside the shell and retry it', async () => {
     let calls = 0;
     const flaky: ChildRoute = {

@@ -1,129 +1,87 @@
-import { useId } from 'react';
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
-import { Area, AreaChart } from 'recharts';
+import {
+  CircleCheckBig,
+  CircleX,
+  type LucideIcon,
+  Ticket,
+  Timer,
+  TriangleAlert,
+} from 'lucide-react';
 
 import { Card, CardContent } from '~/shared/components/ui/card';
-import { type ChartConfig, ChartContainer } from '~/shared/components/ui/chart';
-import {
-  formatCurrency,
-  formatCurrencyCompact,
-  formatNumber,
-  formatPercent,
-} from '~/shared/lib/format';
-import { cn } from '~/shared/lib/utils';
+import { Skeleton } from '~/shared/components/ui/skeleton';
+import type { AnalyticsSummary } from '~/shared/lib/api-types';
+import { formatDecimal, formatNumber, formatPercentValue } from '~/shared/lib/format';
 
-import type { DashboardStats, KpiValue } from '../constants';
-
-const sparkConfig = { value: { label: 'Value', color: 'var(--chart-1)' } } satisfies ChartConfig;
-
-// Change vs the previous period; under 0.5% either way counts as flat.
-function Delta({ value, previous }: Pick<KpiValue, 'value' | 'previous'>) {
-  // No previous value (or zero): a percentage change would be meaningless.
-  if (!previous) return <span className="text-xs text-muted-foreground">No previous data</span>;
-  const change = (value - previous) / previous;
-  const Icon = Math.abs(change) < 0.005 ? Minus : change > 0 ? ArrowUpRight : ArrowDownRight;
-  const down = change <= -0.005;
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium',
-        down ? 'bg-destructive/10 text-destructive' : 'bg-accent text-foreground',
-      )}
-    >
-      <Icon className="size-3.5" aria-hidden />
-      {change > 0 ? '+' : ''}
-      {formatPercent(change)}
-      <span className="sr-only"> compared with the previous period</span>
-    </span>
-  );
-}
-
-function Sparkline({ series }: { series: number[] }) {
-  // useId() keeps gradient ids unique per card; colons are stripped because `url(#...)` breaks on them.
-  const gradientId = `spark-${useId().replace(/:/g, '')}`;
-  const data = series.map((value, i) => ({ i, value }));
-  return (
-    <ChartContainer config={sparkConfig} className="aspect-auto h-10 w-full" aria-hidden>
-      <AreaChart data={data} margin={{ top: 2, bottom: 2, left: 0, right: 0 }}>
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--color-value)" stopOpacity={0.3} />
-            <stop offset="100%" stopColor="var(--color-value)" stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <Area
-          dataKey="value"
-          type="monotone"
-          stroke="var(--color-value)"
-          strokeWidth={2}
-          fill={`url(#${gradientId})`}
-          isAnimationActive={false}
-        />
-      </AreaChart>
-    </ChartContainer>
-  );
-}
-
-function KpiCard({
-  label,
-  kpi,
-  display,
-  full,
-}: {
+interface Kpi {
   label: string;
-  kpi: KpiValue;
-  display: string;
-  full?: string;
-}) {
-  return (
-    <Card className="gap-3 py-4">
-      <CardContent className="space-y-2 px-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <Delta value={kpi.value} previous={kpi.previous} />
-        </div>
-        <p className="font-heading text-2xl font-semibold tracking-tight tabular-nums" title={full}>
-          {display}
-        </p>
-        <Sparkline series={kpi.series} />
-      </CardContent>
-    </Card>
-  );
+  value: string;
+  hint: string;
+  icon: LucideIcon;
+}
+
+// Every value is a server number; the UI only formats it. Goals come from the POC success metrics.
+function toKpis(summary: AnalyticsSummary): Kpi[] {
+  return [
+    {
+      label: 'Total tickets',
+      value: formatNumber(summary.total_tickets),
+      hint: 'Created in this range',
+      icon: Ticket,
+    },
+    {
+      label: 'Approved without edits',
+      value: formatPercentValue(summary.approved_without_edits_pct),
+      hint: 'Goal: 60% or more',
+      icon: CircleCheckBig,
+    },
+    {
+      label: 'Escalation rate',
+      value: formatPercentValue(summary.escalation_rate_pct),
+      hint: 'Of finished AI runs',
+      icon: TriangleAlert,
+    },
+    {
+      label: 'Avg AI processing time',
+      value: `${formatDecimal(summary.avg_processing_seconds)} s`,
+      hint: 'Goal: under 60 s',
+      icon: Timer,
+    },
+    {
+      label: 'Failed AI runs',
+      value: formatNumber(summary.failed_runs),
+      hint: 'Need a rerun',
+      icon: CircleX,
+    },
+  ];
 }
 
 /**
  * @author Hardiksinh Rajput
  * @maintainer Hardiksinh Rajput
  * @since
- * @updated 2026-12-10
- * @description KPI row: value, change vs the previous period and a sparkline over the range.
- * Money shows compact (e.g. 1.2M) with the full amount in the tooltip (`title`).
+ * @updated 2026-12-14
+ * @description KPI row from `GET /api/analytics/summary`: total tickets, % approved without edits,
+ * escalation rate, average AI time and failed runs. `loading` shows skeleton values.
  */
-export function KpiCards({ kpis }: { kpis: DashboardStats['kpis'] }) {
+export function KpiCards({ summary, loading }: { summary: AnalyticsSummary; loading?: boolean }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <KpiCard
-        label="Revenue"
-        kpi={kpis.revenue}
-        display={formatCurrencyCompact(kpis.revenue.value)}
-        full={formatCurrency(kpis.revenue.value)}
-      />
-      <KpiCard
-        label="Transactions"
-        kpi={kpis.transactions}
-        display={formatNumber(kpis.transactions.value)}
-      />
-      <KpiCard
-        label="Average value"
-        kpi={kpis.averageValue}
-        display={formatCurrencyCompact(kpis.averageValue.value)}
-        full={formatCurrency(kpis.averageValue.value)}
-      />
-      <KpiCard
-        label="Conversion rate"
-        kpi={kpis.conversionRate}
-        display={formatPercent(kpis.conversionRate.value)}
-      />
-    </div>
+    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      {toKpis(summary).map((kpi) => (
+        <Card key={kpi.label} className="gap-0 py-4">
+          <CardContent className="flex flex-col gap-2 px-4">
+            <div className="flex items-center justify-between gap-2">
+              <dt className="text-sm font-medium text-muted-foreground">{kpi.label}</dt>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                <kpi.icon className="size-4" aria-hidden />
+              </span>
+            </div>
+            <dd className="font-heading text-2xl font-semibold tracking-tight tabular-nums">
+              {loading ? <Skeleton className="h-8 w-20" /> : kpi.value}
+            </dd>
+            <dd className="text-xs text-muted-foreground">{kpi.hint}</dd>
+          </CardContent>
+        </Card>
+      ))}
+    </dl>
   );
 }

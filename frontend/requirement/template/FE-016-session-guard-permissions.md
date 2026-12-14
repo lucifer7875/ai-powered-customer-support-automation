@@ -11,7 +11,7 @@
 | Estimate        | 4 h                                                       |
 | Actual          | -                                                         |
 | Owner           | Hardik Rajput                                             |
-| Status          | Not Started                                               |
+| Status          | Done                                                      |
 | Depends on      | FE-015, BE-020, BE-023                                    |
 | Blocks          | FE-017, FE-018                                            |
 
@@ -56,6 +56,15 @@ Every screen knows who is logged in and what they may do; the browser talks to b
 ## Test plan
 
 - Vitest + MSW: guard redirect, refresh-and-retry, hidden nav and buttons per permission set, logout.
+
+## Changed during build
+
+- The page right is `handle.permission` on each route, checked once in the `_admin` layout (no per-page
+  `clientLoader` code); an API 403 shows the same "No access" screen through the error boundary.
+- A 401 after a failed refresh redirects through the error boundary to `/login?redirectTo=<page>`;
+  `safeRedirectPath` accepts internal paths only and never the auth pages themselves.
+- The proxy targets come from the shell / Compose env (`AUTH_API_PROXY`, `TICKET_API_PROXY`), not `.env`.
+- The user menu also shows the email.
 
 ## Definition of done
 

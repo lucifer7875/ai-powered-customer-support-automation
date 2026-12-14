@@ -10,6 +10,9 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
+  --color-auth-from: var(--auth-from);
+  --color-auth-via: var(--auth-via);
+  --color-auth-to: var(--auth-to);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -58,6 +61,9 @@
   --animate-page-in: page-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-float: float 18s ease-in-out infinite;
   --animate-bob: bob 6s ease-in-out infinite;
+  --animate-gradient-drift: gradient-drift 16s ease-in-out infinite;
+  --animate-shake: shake 400ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-pop: pop 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @keyframes page-in {
     from {
@@ -80,6 +86,44 @@
     }
   }
 
+  /* Auth brand panel: the gradient slides slowly (background-size is larger than the panel). */
+  @keyframes gradient-drift {
+    0%,
+    100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  /* Short sideways shake of the login card on wrong credentials. */
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+
+  /* Success check mark: grows in with a small overshoot. */
+  @keyframes pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    70% {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
   /* Gentle vertical bob for small floating badges. */
   @keyframes bob {
     0%,
@@ -94,79 +138,86 @@
 
 :root {
   /*
-   * Brand colour: change this (plus the brand-tinted --accent / --sidebar-accent / --chart-1 below,
-   * and --primary-foreground if contrast needs it) to re-brand. Default blue #155DFC, white text on it
-   * is 5.2:1 (WCAG AA).
+   * Brand "Teal Harbor" (FE-014, picked 14-Dec-2026). To re-brand, change --brand and the
+   * brand-tinted tokens (--accent, --sidebar-accent, --chart-1, --auth-*). Neutrals are slate.
+   * Contrast (WCAG AA): white on brand 5.5:1, muted text on white 7.6:1, on muted 6.9:1.
    */
-  --brand: oklch(0.546 0.245 262.881);
+  --brand: oklch(0.511 0.086 186.391); /* #0F766E */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --foreground: oklch(0.208 0.04 265.755); /* #0F172A */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.208 0.04 265.755);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.208 0.04 265.755);
   --primary: var(--brand);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0.014 254.604);
-  --accent-foreground: oklch(0.205 0 0);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.968 0.007 247.896); /* #F1F5F9 */
+  --secondary-foreground: oklch(0.208 0.04 265.755);
+  --muted: oklch(0.968 0.007 247.896);
+  --muted-foreground: oklch(0.446 0.037 257.281); /* #475569 */
+  --accent: oklch(0.984 0.014 180.72); /* #F0FDFA */
+  --accent-foreground: oklch(0.386 0.059 188.416); /* #134E4A */
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --border: oklch(0.929 0.013 255.508); /* #E2E8F0 */
+  --input: oklch(0.869 0.02 252.894); /* #CBD5E1 */
   --ring: var(--brand);
-  /* chart-1 brand blue, chart-2 orange: distinct hue + lightness; chart-3 amber (warning badges) */
-  --chart-1: oklch(0.546 0.245 262.881);
-  --chart-2: oklch(0.705 0.213 47.604);
+  /* chart-1 brand teal, chart-2 orange (distinct hue + lightness), chart-3 amber (warning badges) */
+  --chart-1: oklch(0.511 0.086 186.391);
+  --chart-2: oklch(0.646 0.194 41.116);
   --chart-3: oklch(0.837 0.128 66.29);
-  --chart-4: oklch(0.468 0 0);
-  --chart-5: oklch(0.708 0 0);
+  --chart-4: oklch(0.585 0.204 277.117);
+  --chart-5: oklch(0.554 0.041 257.417);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar: oklch(0.984 0.003 247.858); /* #F8FAFC */
+  --sidebar-foreground: oklch(0.208 0.04 265.755);
   --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0.014 254.604);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.984 0.014 180.72);
+  --sidebar-accent-foreground: oklch(0.386 0.059 188.416);
+  --sidebar-border: oklch(0.929 0.013 255.508);
   --sidebar-ring: var(--brand);
+  /* Auth brand panel gradient (white text on every stop is at least 5.5:1). */
+  --auth-from: oklch(0.386 0.059 188.416); /* #134E4A */
+  --auth-via: oklch(0.511 0.086 186.391); /* #0F766E */
+  --auth-to: oklch(0.52 0.094 223.128); /* #0E7490 */
 }
-
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
+  --brand: oklch(0.785 0.133 181.912); /* #2DD4BF, dark text on it 7.8:1 */
+  --background: oklch(0.18 0.032 266.625); /* #0B1120 */
+  --foreground: oklch(0.968 0.007 247.896);
+  --card: oklch(0.227 0.038 263.412); /* #131C2E */
+  --card-foreground: oklch(0.968 0.007 247.896);
+  --popover: oklch(0.227 0.038 263.412);
+  --popover-foreground: oklch(0.968 0.007 247.896);
   --primary: var(--brand);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.282 0.091 267.935);
-  --accent-foreground: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.277 0.045 192.524); /* #042F2E */
+  --secondary: oklch(0.279 0.037 260.031); /* #1E293B */
+  --secondary-foreground: oklch(0.968 0.007 247.896);
+  --muted: oklch(0.279 0.037 260.031);
+  --muted-foreground: oklch(0.711 0.035 256.788); /* #94A3B8 */
+  --accent: oklch(0.321 0.044 195.178); /* #123A3A */
+  --accent-foreground: oklch(0.968 0.007 247.896);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --border: oklch(0.318 0.046 263.585); /* #26324A */
+  --input: oklch(0.372 0.039 257.287); /* #334155 */
   --ring: var(--brand);
-  /* lighter blue / orange for the dark surface */
-  --chart-1: oklch(0.623 0.214 259.815);
-  --chart-2: oklch(0.75 0.183 55.934);
+  /* lighter teal / orange for the dark surface */
+  --chart-1: oklch(0.785 0.133 181.912);
+  --chart-2: oklch(0.758 0.159 55.934);
   --chart-3: oklch(0.569 0.161 45.7);
-  --chart-4: oklch(0.708 0 0);
-  --chart-5: oklch(0.556 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
+  --chart-4: oklch(0.785 0.104 274.713);
+  --chart-5: oklch(0.711 0.035 256.788);
+  --sidebar: oklch(0.208 0.04 265.755); /* #0F172A */
+  --sidebar-foreground: oklch(0.968 0.007 247.896);
   --sidebar-primary: var(--brand);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.282 0.091 267.935);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-primary-foreground: oklch(0.277 0.045 192.524);
+  --sidebar-accent: oklch(0.321 0.044 195.178);
+  --sidebar-accent-foreground: oklch(0.968 0.007 247.896);
+  --sidebar-border: oklch(0.318 0.046 263.585);
   --sidebar-ring: var(--brand);
+  --auth-from: oklch(0.277 0.045 192.524); /* #042F2E */
+  --auth-via: oklch(0.437 0.071 188.216); /* #115E59 */
+  --auth-to: oklch(0.398 0.066 227.392); /* #164E63 */
 }
 
 @layer base {

@@ -1,14 +1,19 @@
 /**
  * App identity and regional settings: the one place to rename / re-brand the app. Read by the
- * wordmark, sidebar, page titles, `lib/format.ts`, uploads and the dashboard.
+ * logo, sidebar, page titles, `lib/format.ts`, uploads, the dashboard and the auth screens.
  */
 export const APP = {
   /** Wordmark and sidebar logo (first letter). */
   name: 'SupportDesk',
+  /** Wordmark halves: the second is drawn in the brand colour (`BrandLogo`). Together = `name`. */
+  wordmarkStart: 'Support',
+  wordmarkEnd: 'Desk',
   /** Browser tab suffix: `Tickets · SupportDesk AI`. */
   title: 'SupportDesk AI',
-  /** The landing page (sidebar logo link, `/` redirects here). */
-  homePath: '/tickets',
+  /** The landing page after login (sidebar logo link, `/` redirects here). */
+  homePath: '/dashboard',
+  /** Login screen; logged-out visitors are sent here with `?redirectTo=<path>`. */
+  loginPath: '/login',
   /** `Intl` locale for numbers, money and dates. */
   locale: 'en-US',
   /** ISO 4217 currency for `formatCurrency`. */

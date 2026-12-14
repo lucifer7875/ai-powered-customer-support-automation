@@ -1,12 +1,13 @@
-# React Router + Vite starter library
+# SupportDesk frontend
 
-A reusable foundation for admin-style web apps: React 19, React Router 8 **framework mode** (SPA,
-`ssr: false`), Vite 8, TypeScript, Tailwind CSS v4 + shadcn/ui, React Hook Form, Vitest + MSW.
+Admin SPA for the AI customer support automation POC, built on the React Router + Vite starter:
+React 19, React Router 8 **framework mode** (SPA, `ssr: false`), Vite 8, TypeScript, Tailwind CSS
+v4 + shadcn/ui, React Hook Form, Vitest + MSW.
 
-Business modules and sign-in are not included. The app has **one page**,
-a dashboard at `/` inside the sidebar layout, and keeps the whole reusable shared layer (UI kit,
-data table, forms, uploads, hooks, helpers) for the pages you add. Copy this folder to start a new
-app.
+Opening the app sends you to `/login` when there is no session. After login you land on the
+dashboard (`/dashboard`, real numbers from `GET /api/analytics/summary`); the sidebar and buttons
+show only what your role's rights allow. Login, forgot / reset / change password live in
+`modules/auth`; the session is two httpOnly cookies set by the auth service.
 
 ## Contents
 
@@ -38,9 +39,11 @@ How it fits together:
 - **Routing** is file based (`app/routes.ts` → `flatRoutes`). Files in `app/routes/` are thin:
   each one re-exports a page from a module.
 - **Layout**: `_admin.tsx` is a pathless layout route, the app shell (collapsible sidebar, topbar
-  with breadcrumb, page fade on navigation). Every `_admin.*` route renders inside it. Its
-  `clientLoader` makes pages render in the browser only, so the build prerenders the brand splash
-  (`HydrateFallback`) instead of build-time dates.
+  with breadcrumb and user menu, page fade on navigation). Every `_admin.*` route renders inside
+  it. Its `clientLoader` loads the signed-in user (`GET /api/auth/me`) or redirects to `/login`;
+  it also makes pages render in the browser only, so the build prerenders the brand splash
+  (`HydrateFallback`). `_auth.tsx` is the second layout: the split-screen frame of the login
+  screens.
 - **Modules** (`app/modules/<module>/`) own one feature: `pages/`, `components/`, `hooks/`
   and `constants.ts`. Modules never import from each
   other; anything shared goes into `app/shared/`.
@@ -57,31 +60,44 @@ react-router-vite-library/
 │   ├── routes.ts               # flatRoutes(): every file in app/routes/ is a route
 │   ├── routes/
 │   │   ├── _admin.tsx          # app shell (sidebar + breadcrumb) + ErrorBoundary inside the shell
-│   │   ├── _admin._index.tsx   # "/" → redirect to APP.homePath (/tickets)
+│   │   ├── _admin._index.tsx   # "/" → redirect to APP.homePath (/dashboard)
 │   │   ├── _admin.tickets._index.tsx · _admin.tickets.new.tsx · _admin.tickets.$id.tsx
-│   │   └── _admin.kb.tsx · _admin.dashboard.tsx   # one-line re-exports of module pages
+│   │   ├── _admin.kb.tsx · _admin.dashboard.tsx · _admin.account.password.tsx
+│   │   └── _auth.tsx · _auth.login.tsx · _auth.forgot-password.tsx · _auth.reset-password.tsx
 │   ├── modules/
-│   │   ├── auth/               # empty folders (.gitkeep) kept for structure; add your sign-in here
+│   │   ├── auth/               # login, forgot / reset / change password, split-screen auth layout
 │   │   ├── tickets/            # ticket list, create form, detail (placeholders until FE-004 / FE-005)
 │   │   ├── kb/                 # knowledge base articles (placeholder until FE-008)
-│   │   └── dashboard/          # /dashboard: KPIs, trend chart, range picker (sample data until FE-009)
+│   │   └── dashboard/          # /dashboard: KPI cards, count bar charts, URL-bound range picker
 │   ├── shared/
 │   │   ├── components/ui/      # shadcn primitives (button, dialog, sheet, select, sidebar, chart, …)
 │   │   ├── components/         # app components (DataTable, EntitySheet, form fields, FileUpload, …)
 │   │   ├── constants/          # app.ts, nav.ts, route-handle.ts, status.ts, messages.ts, image-rules.ts
 │   │   ├── hooks/              # use-table-state, use-debounce, use-image-upload, use-mobile, use-reduced-motion
-│   │   ├── lib/                # api (client + API_URL), api-types, errors, format, validation, upload, image, utils
+│   │   ├── lib/                # api (client, refresh-and-retry), auth (session helpers), api-types, errors, format, validation, upload, image, utils
 │   │   └── test/               # MSW server + renderRoutes helper
 │   └── styles/app.css          # Tailwind v4 + theme tokens + motion
-├── public/favicon.svg
+├── public/favicon.svg · public/logo.svg   # SupportDesk mark (Teal Harbor)
 ├── components.json · react-router.config.ts · vite.config.ts · vitest.config.ts · vitest.setup.ts
 ├── tsconfig.json · eslint.config.js · .prettierrc · commitlint.config.js · .secretlintrc.json
 ├── .env.example · .husky/ · .claude/settings.json · CLAUDE.md
 └── package.json
 ```
 
-The `modules/auth/` folders are intentionally empty. They give a project that adds sign-in an
-agreed place for it. Delete them if you don't need them.
+### Session and rights
+
+- **Cookies only.** Login sets `access_token` and `refresh_token` as httpOnly cookies; JS never
+  sees a token. Every request sends `credentials: 'include'`.
+- **One origin.** `vite.config.ts` proxies `/api/auth`, `/api/users`, `/api/roles` and
+  `/api/permissions` to the auth service and every other `/api` path to the ticket service, so the
+  cookies are first-party.
+- **Refresh.** On a 401, `api.ts` calls `POST /api/auth/refresh` once (shared by parallel
+  requests) and retries the request. If that fails, the shell sends you to
+  `/login?redirectTo=<page>`; after login you go back (internal paths only, `safeRedirectPath`).
+- **Guard.** The `_admin` `clientLoader` loads `GET /api/auth/me`. `useAuth()` gives `user` and
+  `can(permission)`. A page's right is `handle.permission`; without it you see "No access".
+  Nav items and buttons are hidden by right. These checks are for UX only: the services enforce
+  every right (401 / 403).
 
 ## Reusable modules
 
@@ -96,7 +112,7 @@ agreed place for it. Delete them if you don't need them.
 | Passwords     | `password-input`, `password-checklist`, `PASSWORD_RULES`                      | Show / hide input, live strength checklist, matching RHF rule                                    |
 | Formatting    | `shared/lib/format.ts`                                                        | Currency, number, percent, relative time, `dd MMM yyyy, hh:mm a` in the app time zone            |
 | Status        | `status-badge`, `user-avatar`, `shared/constants/status.ts`                   | Tone-based badges, one label / tone map per enum, image-or-initials avatar                       |
-| Dashboard     | `modules/dashboard`                                                           | `DashboardCard`, KPI cards with sparkline + delta, trend chart, URL-bound `RangePicker`          |
+| Dashboard     | `modules/dashboard`                                                           | `DashboardCard`, KPI cards, count bar charts with sr-only tables, URL-bound `RangePicker`        |
 | Test helpers  | `shared/test/server.ts`, `shared/test/render.tsx`, `vitest.setup.ts`          | MSW server for HTTP mocks, `renderRoutes` with the app providers, jsdom polyfills                |
 
 ## Setup
@@ -107,12 +123,14 @@ Requires Node ≥ 22.22 (Node 24 recommended).
 cp -r react-router-vite-library my-app && cd my-app
 git init                    # Husky hooks install from `prepare` once there is a git repo
 npm install
-cp .env.example .env        # optional: VITE_API_URL if your API is on another origin
-npm run dev                 # http://localhost:5173
+cp .env.example .env        # keep VITE_API_URL empty so the dev proxy is used
+npm run dev                 # http://localhost:5173 (services on :8001 and :8000)
 ```
 
-Then make the app yours: set `name`, `title` and the regional settings in
-`app/shared/constants/app.ts`, rename `"name"` in `package.json`, and replace `public/favicon.svg`.
+The proxy targets default to `http://localhost:8001` (auth) and `http://localhost:8000`
+(tickets). Override them with the shell variables `AUTH_API_PROXY` and `TICKET_API_PROXY`; Docker
+Compose sets them to the service names. After a change to `vite.config.ts`, rebuild the container
+(`docker compose up -d --build frontend`).
 
 `.env` holds public client config only (it is bundled into the browser build): never put secrets
 there. `.env` is gitignored and Claude is denied reading it (`.claude/settings.json`).
@@ -190,9 +208,10 @@ pathless layout file, such as `_auth.tsx` + `_auth.login.tsx`.
 ## Integrate your API
 
 `app/shared/lib/api.ts` is the API client: `apiGet`, `apiPost`, `apiPut`, `apiDelete` call
-`${API_URL}<path>` with `fetch` and throw `ApiError` (server `code`, `message`, `field_errors`,
-`request_id`) for any non-2xx response. `API_URL` is `VITE_API_URL`, or the app's own origin when
-empty. Response types live in `app/shared/lib/api-types.ts` and mirror the server JSON (snake_case).
+`${API_URL}<path>` with `fetch` (cookies included) and throw `ApiError` (server `code`, `message`,
+`field_errors`, `request_id`) for any non-2xx response. A 401 triggers one session refresh and one
+retry (see [Session and rights](#session-and-rights)). `API_URL` is `VITE_API_URL`, or the app's
+own origin when empty (the normal case here). Response types live in `app/shared/lib/api-types.ts` and mirror the server JSON (snake_case).
 
 ### Load data with a route `clientLoader`
 
@@ -317,13 +336,17 @@ as they are. The selected range is in the URL as `?range=&from=&to=`.
 
 ## Themes, branding and providers
 
-- **App identity**: `app/shared/constants/app.ts` (`APP.name` drives the wordmark and sidebar
-  logo letter; `APP.title` drives page titles via `pageTitle()`).
-- **Colours**: `app/styles/app.css`. Change `--brand` (and the brand-tinted `--accent`,
+- **App identity**: `app/shared/constants/app.ts` (`APP.wordmarkStart` / `wordmarkEnd` drive the
+  "SupportDesk" wordmark in `BrandLogo`; `APP.title` drives page titles via `pageTitle()`). The
+  mark is inline SVG in `shared/components/brand-logo.tsx` and in `public/favicon.svg` /
+  `public/logo.svg`.
+- **Colours**: Teal Harbor palette (brand `#0F766E`, slate neutrals) in `app/styles/app.css`. The
+  auth panel gradient uses `--auth-from`, `--auth-via`, `--auth-to`. Change `--brand` (and the brand-tinted `--accent`,
   `--sidebar-accent`, `--chart-1`) in `:root` and `.dark`, and adjust `--primary-foreground` if
   contrast needs it. Components only use tokens (`bg-primary`, `text-muted-foreground`,
   `bg-chart-2`, …), so nothing else changes. Dark mode is class-based (`.dark` on `<html>`).
-- **Motion**: `--ease-soft`, `animate-page-in`, `animate-float`, `animate-bob` in `@theme`.
+- **Motion**: `--ease-soft`, `animate-page-in`, `animate-float`, `animate-bob`,
+  `animate-gradient-drift`, `animate-shake` (wrong password), `animate-pop` in `@theme`.
   Everything stops under `prefers-reduced-motion`. Page changes cross-fade with View Transitions
   (`<Link viewTransition>`).
 - **Fonts**: Geist Variable via `@fontsource-variable/geist`; change `--font-sans` /
@@ -348,10 +371,8 @@ as they are. The selected range is in the URL as `?range=&from=&to=`.
 
 ## Limitations
 
-- **No sign-in and no API client.** Every page is public; add authentication (and an `_auth`
-  layout) yourself if the app needs it. The server must enforce access to its own data.
-- **Dashboard data is sample data** until `useDashboardStats` is wired to a real endpoint.
-- `npm run build` warns that one chunk is over 500 kB: the dashboard route chunk (Recharts plus
-  the shared UI), because the dashboard is the only route. The warning is informational; as you add
-  routes, shared code splits into common chunks, or tune `build.rolldownOptions.output.codeSplitting`
-  in `vite.config.ts`.
+- **Dev proxy only.** `npm start` (vite preview) and a static host have no `/api` proxy; a
+  production deploy needs a reverse proxy with the same path split.
+- **Users and roles screens** are not built yet (FE-017 / FE-018, Phase 6).
+- The dashboard route chunk is the largest (Recharts). If `npm run build` ever warns about a
+  chunk over 500 kB, tune `build.rolldownOptions.output.codeSplitting` in `vite.config.ts`.

@@ -8,6 +8,7 @@ import type { RouteHandle } from '~/shared/constants/route-handle';
 export const handle: RouteHandle = {
   breadcrumb: 'New ticket',
   parent: { label: 'Tickets', to: '/tickets' },
+  permission: 'tickets.create',
 };
 
 export function meta() {

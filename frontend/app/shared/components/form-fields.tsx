@@ -25,6 +25,7 @@ import { maxChars } from '~/shared/lib/validation';
 export type { Option } from '~/shared/components/form-field-shell';
 export { CheckListField } from '~/shared/components/check-list-field';
 export { ImageField } from '~/shared/components/image-field';
+export { PasswordField } from '~/shared/components/password-field';
 export { TagsField } from '~/shared/components/tags-field';
 
 export function TextField<T extends FieldValues>({
@@ -38,11 +39,14 @@ export function TextField<T extends FieldValues>({
   type = 'text',
   placeholder,
   autoFocus,
+  autoComplete,
   transform,
 }: BaseProps<T> & {
   type?: 'text' | 'email' | 'tel' | 'url' | 'date';
   placeholder?: string;
   autoFocus?: boolean;
+  /** e.g. `email`, `name`: lets browsers and password managers fill the field. */
+  autoComplete?: string;
   transform?: (value: string) => string;
 }) {
   const id = useId();
@@ -65,6 +69,7 @@ export function TextField<T extends FieldValues>({
             type={type}
             placeholder={placeholder}
             autoFocus={autoFocus}
+            autoComplete={autoComplete}
             disabled={disabled}
             className="h-9"
             aria-invalid={!!fieldState.error}
