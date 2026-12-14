@@ -1,0 +1,66 @@
+[project]
+name = "support-automation-backend"
+version = "0.1.0"
+description = "FastAPI backend for the AI customer support ticket automation POC"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168,<1.0",
+    "uvicorn[standard]>=0.56",
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "sqlalchemy>=2.1,<2.2",
+    "psycopg[binary]>=3.3",
+    "alembic>=1.20",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.2",
+    "httpx2>=2.18",  # used by FastAPI TestClient
+    "ruff>=0.17",
+    # Hook and check tools: exact versions so every developer runs the same checks
+    "pyright==1.1.414",
+    "pre-commit==4.7.0",
+    "pip-audit==2.10.1",
+    "detect-secrets==1.5.0",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+# Lint and format Python only (Ruff would otherwise also reformat Markdown docs)
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+# E/F: errors, I: import order, B: common bugs, UP: modern syntax, C901 + PLR09xx: size limits
+select = ["E", "F", "I", "B", "UP", "C901", "PLR0912", "PLR0913", "PLR0915"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-branches = 12
+max-args = 6
+max-statements = 50
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's Depends() / Query() in default arguments is the normal pattern
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+
+[tool.pyright]
+include = ["app"]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.12"
