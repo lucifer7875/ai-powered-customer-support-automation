@@ -8,7 +8,7 @@ request id, health check and shared helpers. Feature code (tickets, KB, agents) 
 
 ## Stack
 
-Python 3.12 · FastAPI · Pydantic v2 + pydantic-settings · SQLAlchemy 2 · psycopg 3 · Alembic · PostgreSQL (+ pgvector later) · pytest · Ruff
+Python 3.12 · FastAPI · Pydantic v2 + pydantic-settings · SQLAlchemy 2 · psycopg 3 · Alembic · PostgreSQL + pgvector · pytest · Ruff
 
 ## Run locally
 
@@ -26,12 +26,19 @@ uvicorn app.main:app --reload   # http://localhost:8000
 - Swagger UI: http://localhost:8000/docs
 - Health check: http://localhost:8000/health
 
-Docker (single container; the full `docker compose up` stack comes in BE-002):
+Full stack with Docker (Postgres + pgvector, backend, frontend), from the repo root:
 
 ```bash
-docker build -t support-backend .
-docker run --env-file .env -p 8000:8000 support-backend
+cp .env.example .env            # optional: Compose DB user, password, port
+docker compose up --build       # API http://localhost:8000 · app http://localhost:5173
+docker compose down             # stop (add -v to also delete the database volume)
 ```
+
+- The backend container runs `alembic upgrade head` before starting, and reloads when `app/` changes.
+- Compose Postgres is published on `127.0.0.1:5433` (not 5432, so it does not clash with a local Postgres).
+  To run the backend outside Docker against it, use
+  `DATABASE_URL=postgresql+psycopg://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5433/<POSTGRES_DB>` in `.env`.
+- `backend/.env` is optional for Compose until Phase 3 (API keys). Compose sets `DATABASE_URL` itself.
 
 ## Commands
 
@@ -131,7 +138,9 @@ The frontend `ApiError` reads this shape. Keep `DEBUG=false`, otherwise unhandle
 | `ENVIRONMENT` | `local` | `local`, `dev` or `prod` |
 | `DEBUG` | `false` | FastAPI debug mode |
 | `LOG_LEVEL` | `INFO` | Python log level |
-| `DATABASE_URL` | local PostgreSQL | `postgresql+psycopg://user:pass@host:5432/db` |
+| `DATABASE_URL` | local PostgreSQL | `postgresql+psycopg://user:pass@host:5432/db` (needs the `vector` extension, created by the first migration) |
 | `CORS_ORIGINS` | `http://localhost:5173` | Comma separated allowed origins |
 
 LLM, embedding and AI settings are added with the agent tickets (BE-005 onwards).
+The embedding size (1024) is a code constant, `EMBEDDING_DIM` in `app/models/kb_article.py`, not an env var:
+changing it needs a migration and re-embedding every article.

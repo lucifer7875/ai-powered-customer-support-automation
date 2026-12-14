@@ -1,0 +1,12 @@
+node_modules
+build
+.react-router
+coverage
+.env
+.env.*
+!.env.example
+.husky
+.claude
+requirement
+docs
+*.log

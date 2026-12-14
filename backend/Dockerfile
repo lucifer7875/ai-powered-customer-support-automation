@@ -13,6 +13,7 @@ RUN pip install --upgrade pip && pip install .
 
 COPY alembic.ini ./
 COPY alembic ./alembic
+COPY data ./data
 
 # Run as a non-root user
 RUN useradd --create-home appuser
