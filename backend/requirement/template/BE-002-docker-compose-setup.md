@@ -11,7 +11,7 @@
 | Estimate | 6 h (Day 2 shared with FE-002, 2 h) |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | Done |
 | Depends on | BE-001 |
 | Blocks | BE-003, FE-002 |
 
