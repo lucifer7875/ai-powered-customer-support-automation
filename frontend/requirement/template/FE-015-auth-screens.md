@@ -11,7 +11,7 @@
 | Estimate        | 8 h                                                       |
 | Actual          | -                                                         |
 | Owner           | Hardik Rajput                                             |
-| Status          | Not Started                                               |
+| Status          | Done                                                      |
 | Depends on      | FE-014, BE-020, BE-021                                    |
 | Blocks          | FE-016                                                    |
 
@@ -65,6 +65,14 @@ Polished, accessible auth screens that use the auth service and show the passwor
 ## Test plan
 
 - Vitest + MSW: each screen's success, field errors, error codes, checklist states, `redirectTo` safety.
+
+## Changed during build
+
+- After login the default target is `/dashboard` (the new home page), not `/tickets`.
+- `ACCOUNT_LOCKED` shows the server's own message ("Too many failed logins. Try again in 15 minutes."); only
+  `ACCOUNT_DISABLED` has its own wording in the UI.
+- Forgot password shows the server's neutral message, so the wording lives in one place.
+- Signed-in users who open `/login` go straight to `redirectTo` (or `/dashboard`).
 
 ## Definition of done
 

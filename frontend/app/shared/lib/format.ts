@@ -26,6 +26,14 @@ export const formatNumber = (value: number): string => integer.format(value);
 /** 0.425 → 42.5% */
 export const formatPercent = (ratio: number): string => percent.format(ratio);
 
+const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+
+/** 4 → 4, 21.46 → 21.5 (a server number shown with at most one decimal) */
+export const formatDecimal = (value: number): string => decimal.format(value);
+
+/** A percentage the server already computed (0-100): 66.7 → 66.7% (no maths in the UI). */
+export const formatPercentValue = (value: number): string => `${decimal.format(value)}%`;
+
 /** "12 min ago" */
 export const formatRelative = (date: Date | string): string =>
   formatDistanceToNowStrict(new Date(date), { addSuffix: true });

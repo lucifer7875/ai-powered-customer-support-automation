@@ -54,24 +54,35 @@ export interface DashboardRange {
   preset: RangePreset | 'custom';
 }
 
-export interface KpiValue {
-  value: number;
-  previous: number;
-  /** One value per bucket of `DashboardStats.trend` (sparkline). */
-  series: number[];
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const PRESETS = new Set<string>(RANGE_PRESETS.map((p) => p.value));
+
+/** URL params of a preset range ending `today`: `{ range, from, to }`. */
+export function presetParams(preset: RangePreset, today: string) {
+  return { range: preset, from: presetStart(preset, today), to: today };
 }
 
 /**
- * View model for the dashboard: what your stats API should return for a range. Replace the example
- * metrics with your own, and with generated types once the API exists (`useDashboardStats`).
+ * @author Hardiksinh Rajput
+ * @maintainer Hardiksinh Rajput
+ * @since 2026-12-14
+ * @updated 2026-12-14
+ * @description The range in the URL (`?range=<preset|custom>&from=YYYY-MM-DD&to=YYYY-MM-DD`).
+ * `valid` is false when the dates are missing or broken; `range` is then the 30-day default. Used
+ * by the page loader and the range picker, so both always agree.
  */
-export interface DashboardStats {
-  kpis: {
-    revenue: KpiValue;
-    transactions: KpiValue;
-    averageValue: KpiValue;
-    conversionRate: KpiValue;
-  };
-  /** Daily buckets (hourly for a single day, weekly for ranges over 92 days). */
-  trend: { bucket: string; revenue: number; transactions: number }[];
+export function readRange(
+  params: URLSearchParams,
+  today: string,
+): { range: DashboardRange; valid: boolean } {
+  const rangeParam = params.get('range');
+  const from = params.get('from');
+  const to = params.get('to');
+  if (from && to && ISO_DAY.test(from) && ISO_DAY.test(to) && from <= to) {
+    // Unknown `range` values with valid dates are treated as a custom range.
+    const preset = rangeParam && PRESETS.has(rangeParam) ? (rangeParam as RangePreset) : 'custom';
+    return { range: { from, to, preset }, valid: true };
+  }
+  const fallback = presetParams(DEFAULT_RANGE, today);
+  return { range: { from: fallback.from, to: fallback.to, preset: DEFAULT_RANGE }, valid: false };
 }

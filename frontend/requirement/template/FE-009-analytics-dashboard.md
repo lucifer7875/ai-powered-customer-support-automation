@@ -11,7 +11,7 @@
 | Estimate        | 5 h (Day 16 shared with BE-013, 3 h) |
 | Actual          | -                                    |
 | Owner           | Hardik Rajput                        |
-| Status          | Not Started                          |
+| Status          | Done                                 |
 | Depends on      | FE-003, BE-013                       |
 | Blocks          | -                                    |
 
@@ -54,6 +54,14 @@ Managers see the key POC metrics at a glance.
 ## Test plan
 
 - Vitest + MSW: populated, empty and error fixtures.
+
+## Changed during build
+
+- Moved from Phase 10 into Phase 5: `/dashboard` is the landing page after login.
+- No trend chart: the summary API has no time series. Three horizontal bar charts (category, priority, status),
+  each with a screen-reader table.
+- A URL without valid dates is replaced by the last 30 days in the loader, so the range is always in the URL.
+- Load errors use the shell error view with "Try again".
 
 ## Definition of done
 

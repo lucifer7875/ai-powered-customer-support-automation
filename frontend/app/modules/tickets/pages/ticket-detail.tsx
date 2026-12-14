@@ -11,6 +11,7 @@ const ticketLabel = (id: string | undefined) => `Ticket #${id ?? ''}`;
 export const handle: RouteHandle = {
   breadcrumb: (params) => ticketLabel(params.id),
   parent: { label: 'Tickets', to: '/tickets' },
+  permission: 'tickets.view',
 };
 
 export function meta({ params }: { params: Record<string, string | undefined> }) {

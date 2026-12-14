@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { Link, useLocation } from 'react-router';
 
-import { BrandWordmark } from '~/shared/components/brand-wordmark';
+import { BrandLogo } from '~/shared/components/brand-logo';
 import {
   Collapsible,
   CollapsibleContent,
@@ -25,6 +25,7 @@ import {
   useSidebar,
 } from '~/shared/components/ui/sidebar';
 import { APP } from '~/shared/constants/app';
+import { useAuth } from '~/shared/hooks/use-auth';
 import { FOOTER_NAV_ITEMS, NAV_ITEMS, type NavItem, type NavLeaf } from '~/shared/constants/nav';
 
 const matches = (pathname: string, to: string) =>
@@ -103,12 +104,16 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
  * @since
  * @updated 2026-12-14
  * @description Sidebar nav; only the most specific matching link is active
- * (`/tickets/new` lights up "New ticket", not also "Tickets").
+ * (`/tickets/new` lights up "New ticket", not also "Tickets"). Items whose right the user lacks
+ * are hidden.
  */
 export function AppSidebar() {
   const { pathname } = useLocation();
+  const { can } = useAuth();
+  const navItems = NAV_ITEMS.filter((item) => !item.permission || can(item.permission));
+  const footerItems = FOOTER_NAV_ITEMS.filter((item) => !item.permission || can(item.permission));
   // One active link across the menu and the footer.
-  const activeTo = activeChild(pathname, [...NAV_ITEMS, ...FOOTER_NAV_ITEMS])?.to;
+  const activeTo = activeChild(pathname, [...navItems, ...footerItems])?.to;
 
   return (
     <Sidebar collapsible="icon">
@@ -118,17 +123,17 @@ export function AppSidebar() {
           aria-label={`${APP.name} home`}
           className="flex h-10 items-center gap-2 rounded-lg px-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary font-heading text-sm font-bold text-primary-foreground">
-            {APP.name.charAt(0)}
-          </span>
-          <BrandWordmark className="text-lg group-data-[collapsible=icon]:hidden" />
+          <BrandLogo
+            markClassName="size-7"
+            wordmarkClassName="text-lg group-data-[collapsible=icon]:hidden"
+          />
         </Link>
       </SidebarHeader>
       <SidebarContent className="[scrollbar-gutter:stable] [scrollbar-width:thin]">
         <SidebarGroup>
           <SidebarGroupLabel>Menu</SidebarGroupLabel>
           <SidebarMenu>
-            {NAV_ITEMS.map((item) =>
+            {navItems.map((item) =>
               item.children?.length ? (
                 <NavGroup
                   key={item.to}
@@ -142,11 +147,11 @@ export function AppSidebar() {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      {FOOTER_NAV_ITEMS.length > 0 && (
+      {footerItems.length > 0 && (
         <SidebarFooter>
           <SidebarSeparator className="mx-0" />
           <SidebarMenu>
-            {FOOTER_NAV_ITEMS.map((item) => (
+            {footerItems.map((item) => (
               <NavLink key={item.to} item={item} isActive={item.to === activeTo} />
             ))}
           </SidebarMenu>

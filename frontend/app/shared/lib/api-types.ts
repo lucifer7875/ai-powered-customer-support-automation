@@ -84,3 +84,92 @@ export interface TicketDetail extends TicketListItem {
   classification_reasoning: string | null;
   updated_at: string;
 }
+
+// ---------- Analytics (`/api/analytics`, ticket service) ----------
+
+/** Query params of `GET /api/analytics/summary`: UTC days `YYYY-MM-DD`, both inclusive. */
+export interface AnalyticsParams {
+  from?: string;
+  to?: string;
+}
+
+/**
+ * `GET /api/analytics/summary`: every dashboard number, computed on the server. Every enum key is
+ * always present; percentages are 0-100 with 1 decimal; zeros when there is no data.
+ */
+export interface AnalyticsSummary {
+  total_tickets: number;
+  by_category: Record<TicketCategory, number>;
+  by_priority: Record<TicketPriority, number>;
+  by_status: Record<TicketStatus, number>;
+  approved_without_edits_pct: number;
+  escalation_rate_pct: number;
+  avg_processing_seconds: number;
+  failed_runs: number;
+}
+
+// ---------- Auth (`/api/auth`, auth service) ----------
+
+/** A permission key `<module>.<right>`, e.g. `tickets.view` (auth service `app/core/permissions.py`). */
+export type PermissionKey =
+  | 'tickets.view'
+  | 'tickets.create'
+  | 'tickets.edit'
+  | 'tickets.delete'
+  | 'tickets.review'
+  | 'kb.view'
+  | 'kb.create'
+  | 'kb.edit'
+  | 'kb.delete'
+  | 'dashboard.view'
+  | 'users.view'
+  | 'users.create'
+  | 'users.edit'
+  | 'users.delete'
+  | 'roles.view'
+  | 'roles.create'
+  | 'roles.edit'
+  | 'roles.delete';
+
+export interface RoleBrief {
+  id: number;
+  name: string;
+  /** True for Super Admin (every right, cannot be edited). */
+  is_system: boolean;
+}
+
+/** `GET /api/auth/me`, `POST /api/auth/login` and `POST /api/auth/refresh`. */
+export interface CurrentUser {
+  id: number;
+  name: string;
+  email: string;
+  role: RoleBrief;
+  permissions: PermissionKey[];
+}
+
+/** Body of `POST /api/auth/login`. */
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+/** Body of `POST /api/auth/change-password` (204). */
+export interface ChangePasswordInput {
+  current_password: string;
+  new_password: string;
+}
+
+/** Body of `POST /api/auth/forgot-password` (202 with `MessageResponse`, same for any email). */
+export interface ForgotPasswordInput {
+  email: string;
+}
+
+/** Body of `POST /api/auth/reset-password` (204). */
+export interface ResetPasswordInput {
+  token: string;
+  new_password: string;
+}
+
+export interface MessageResponse {
+  message: string;
+}

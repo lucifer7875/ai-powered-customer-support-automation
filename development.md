@@ -22,9 +22,9 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 0 | Project setup | BE-003 + starter, toolkits, requirements | - | - | `chore/project-setup` | #1 | Done |
 | 1 | Foundation | BE-001, BE-002, FE-002, BE-004 | 1-4 | M1 (backend) | `feat/phase-1-foundation` | #2 | Done |
 | 2 | Frontend shell | FE-001, FE-003 | 5 | M1 | `feat/phase-2-frontend-shell` | #3 | Done |
-| 3 | Auth service | BE-018, BE-019, BE-020, BE-021, BE-022 | auth ext. | M1b (backend) | `feat/phase-3-auth-service` | - | Committed (`cfadeff`), PR pending |
-| 4 | Protect ticket service + analytics API | BE-023, BE-013 (moved from Phase 10) | auth ext. | M1b (backend) | `feat/phase-4-protect-tickets` | - | Ready for review |
-| 5 | Theme + auth screens + dashboard | FE-014, FE-015, FE-016, FE-009 (moved from Phase 10) | auth ext. | M1b (UI) | `feat/phase-5-auth-ui` | - | Not started |
+| 3 | Auth service | BE-018, BE-019, BE-020, BE-021, BE-022 | auth ext. | M1b (backend) | `feat/phase-3-auth-service` | #4 | Done |
+| 4 | Protect ticket service + analytics API | BE-023, BE-013 (moved from Phase 10) | auth ext. | M1b (backend) | `feat/phase-4-protect-tickets` | #4 | Done |
+| 5 | Theme + auth screens + dashboard | FE-014, FE-015, FE-016, FE-009 (moved from Phase 10) | auth ext. | M1b (UI) | `feat/phase-5-auth-ui` | - | Ready for review |
 | 6 | Users + roles UI | FE-017, FE-018 | auth ext. | M1b | `feat/phase-6-users-roles-ui` | - | Not started |
 | 7 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-7-ai-agents` | - | Not started |
 | 8 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-8-pipeline-apis` | - | Not started |
@@ -33,9 +33,10 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Not started |
 | 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Not started |
 
-**Current phase:** Phase 4 ready for review on `feat/phase-4-protect-tickets` (stacked on Phase 3 `cfadeff`;
-uncommitted, waiting for Hardik's OK to commit). Phase 5 starts with the colour / logo pick.
-Phases 0, 1 and 2 are done (PR #1, #2, #3; Phase 2 and the auth requirements were merged together in PR #3).
+**Current phase:** Phase 5 ready for review on `feat/phase-5-auth-ui` (based on `2c2eaa0`, already in `main`;
+uncommitted, waiting for Hardik's OK to commit). Phase 6 (users + roles UI) waits for "go".
+Phases 0 to 4 are done (PR #1, #2, #3, #4; Phase 2 and the auth requirements were merged together in PR #3,
+Phases 3 and 4 together in PR #4 because the Phase 4 branch was stacked on the Phase 3 commit).
 
 **Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
 users, editable roles over predefined rights, Super Admin, theme + logo, animated auth screens). The AI phases moved
@@ -66,6 +67,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | Default roles | Super Admin, Support Manager, Support Agent, Viewer (see backend requirement.md §4) | 2026-12-14 |
 | Password policy | 8-15 characters, 1 uppercase, 1 lowercase, 1 number, 1 special; live checklist on reset / change / user create | 2026-12-14 |
 | Brand | Name "SupportDesk"; Claude shows 2 colour options in FE-014, Hardik picks one | 2026-12-14 |
+| Brand pick | "Teal Harbor" (brand `#0F766E`, slate neutrals); logo = mark + "SupportDesk" wordmark | 2026-12-14 |
+| Page rights in the UI | Each route declares `handle.permission`; the `_admin` layout shows "No access" without it; nav items and buttons hidden by right (UX only, the services enforce) | 2026-12-14 |
 | Phase order | Auth phases (3-6) before the AI phases (7-12) | 2026-12-14 |
 | Landing page | After login the app opens `/dashboard` (KPI cards + charts on real numbers from `GET /api/analytics/summary`); logged out -> `/login` | 2026-12-14 |
 | Analytics API timing | BE-013 built in Phase 4 (before the AI pipeline) so the dashboard uses real data from Phase 5; numbers stay near zero until Phases 7-8 create runs and replies | 2026-12-14 |
@@ -153,7 +156,7 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 - [ ] a failing page shows the error inside the shell with "Try again" (covered by `_admin.test.tsx`)
 - [ ] screen map `frontend/docs/features/screen-map.md` agreed, including its 3 contract points for Phase 8
 
-## Phase 3: Auth service
+## Phase 3: Auth service (Done)
 
 **Tickets:** BE-018, BE-019, BE-020, BE-021, BE-022
 
@@ -179,7 +182,7 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 - [ ] Super Admin role cannot be edited / deleted; the last Super Admin cannot be removed
 - [ ] `secrets/` and `.env` never show in `git status`
 
-## Phase 4: Protect ticket service
+## Phase 4: Protect ticket service (Done)
 
 **Tickets:** BE-023, BE-013 (moved here from Phase 10)
 
@@ -352,8 +355,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 - `frontend/app/shared/lib/upload.ts` posts to `/api/v1/uploads`, which the backend does not serve. No screen uploads
   files in this POC, so it stays unused (decide in Phase 12 whether to remove it).
 - Contract points for Phase 8 (from the screen map): flat classification fields on ticket detail, `sources` for a
-  deleted KB article, no time series in analytics (FE-009 shows breakdown bars instead of the trend chart).
-- The `/dashboard` chunk is over 500 kB (Recharts, from the starter); revisit in FE-009.
+  deleted KB article, no time series in analytics (settled: FE-009 shows breakdown bars, trend chart removed).
+- Production has no Vite proxy: a deploy needs a reverse proxy with the same `/api` split (Phase 12 docs).
 
 ## Progress log
 
@@ -382,3 +385,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | 2026-12-14 | 4 | "go" received; Hardik chose: dashboard as the landing page on real data (BE-013 moved here), 401 / 403 as planned, colour pick before Phase 5; branch `feat/phase-4-protect-tickets` created from `cfadeff` (stacked) |
 | 2026-12-14 | 4 | Built: token check with the public key, login on all of `/api`, rights per endpoint, analytics summary API, Compose key volume; 82 tests, ruff, pyright, pip-audit clean; verified in Docker with real Super Admin and Viewer logins |
 | 2026-12-14 | 4 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
+| 2026-12-14 | 4 | Hardik committed Phase 4 (`2c2eaa0`) |
+| 2026-12-14 | 3, 4 | Merged to `main` in PR #4 (`391b3ee`): branch `feat/phase-4-protect-tickets` with `cfadeff` (Phase 3) and `2c2eaa0` (Phase 4) |
+| 2026-12-14 | 5 | "go" received; branch `feat/phase-5-auth-ui` created from `2c2eaa0` (stacked); 2 colour options shown on a design canvas, Hardik picked "Teal Harbor" with mark + wordmark |
+| 2026-12-14 | 5 | Built: Teal Harbor tokens + logo, login / forgot / reset / change password with animations, Vite proxy, session guard with refresh-and-retry, rights on nav / pages / buttons, user menu, dashboard on the real analytics API; 125 tests, lint, typecheck, build clean; verified through the proxy in Docker with real Super Admin and Viewer logins |
+| 2026-12-14 | 5 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |

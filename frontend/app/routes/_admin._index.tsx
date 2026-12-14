@@ -7,7 +7,7 @@ import { APP } from '~/shared/constants/app';
  * @maintainer Hardiksinh Rajput
  * @since 2026-12-14
  * @updated 2026-12-14
- * @description `/` has no page of its own: send visitors to the ticket list (`APP.homePath`).
+ * @description `/` has no page of its own: send visitors to the dashboard (`APP.homePath`).
  */
 export function clientLoader() {
   return redirect(APP.homePath);

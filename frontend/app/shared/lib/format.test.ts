@@ -3,9 +3,11 @@ import {
   formatCurrency,
   formatDateTime,
   formatDayMonth,
+  formatDecimal,
   formatHour,
   formatNumber,
   formatPercent,
+  formatPercentValue,
   zonedToday,
 } from './format';
 
@@ -17,6 +19,13 @@ describe('format', () => {
 
   it('should format a ratio as a percentage', () => {
     expect(formatPercent(0.425)).toBe('42.5%');
+  });
+
+  it('should format server values with at most one decimal', () => {
+    expect(formatDecimal(4)).toBe('4');
+    expect(formatDecimal(12.345)).toBe('12.3');
+    expect(formatPercentValue(66.66)).toBe('66.7%');
+    expect(formatPercentValue(0)).toBe('0%');
   });
 
   it('should format hours in the app time zone', () => {

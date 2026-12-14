@@ -1,17 +1,34 @@
-import { Outlet, useLocation } from 'react-router';
+import { Outlet, redirect, useLocation, useMatches } from 'react-router';
 
 import { AppBreadcrumb } from '~/shared/components/app-breadcrumb';
 import { AppSidebar } from '~/shared/components/app-sidebar';
-import { RouteErrorBoundary } from '~/shared/components/route-error-boundary';
+import { NoAccess, RouteErrorBoundary } from '~/shared/components/route-error-boundary';
 import { Separator } from '~/shared/components/ui/separator';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '~/shared/components/ui/sidebar';
+import { UserMenu } from '~/shared/components/user-menu';
+import { isRouteHandle } from '~/shared/constants/route-handle';
+import { useAuth } from '~/shared/hooks/use-auth';
+import { getCurrentUser, loginHref } from '~/shared/lib/auth';
+import { parseError } from '~/shared/lib/errors';
 
 /**
- * Pages render in the browser only (the build prerenders `HydrateFallback`), so values that depend
- * on the visitor's clock or screen never mismatch between build time and hydration.
+ * @author Hardiksinh Rajput
+ * @maintainer Hardiksinh Rajput
+ * @since 2026-12-14
+ * @updated 2026-12-14
+ * @description Loads the logged-in user for every page in the shell (`useAuth()`). No session (401,
+ * after one refresh try) goes to `/login?redirectTo=<this page>`. Runs in the browser only.
  */
-export function clientLoader() {
-  return null;
+export async function clientLoader({ request }: { request: Request }) {
+  try {
+    return await getCurrentUser(request.signal);
+  } catch (error) {
+    if (parseError(error).code === 'UNAUTHENTICATED') {
+      const url = new URL(request.url);
+      throw redirect(loginHref(url.pathname + url.search));
+    }
+    throw error;
+  }
 }
 
 // Browsers without View Transitions re-key the content so it fades in on every route change.
@@ -20,6 +37,8 @@ const supportsViewTransition = typeof document !== 'undefined' && 'startViewTran
 /** Sidebar + topbar around `children`; shared by the page view and the error view. */
 function Shell({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
+  // Undefined only when loading the user failed (the error view still shows inside the shell).
+  const { user } = useAuth();
 
   return (
     <SidebarProvider>
@@ -32,6 +51,11 @@ function Shell({ children }: { children: React.ReactNode }) {
             className="mr-1 data-vertical:h-4 data-vertical:self-center"
           />
           <AppBreadcrumb />
+          {user && (
+            <div className="ml-auto">
+              <UserMenu user={user} />
+            </div>
+          )}
         </header>
         {/* Named for View Transitions: only this area cross-fades on navigation (app.css). */}
         <div
@@ -45,6 +69,16 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Right needed by the deepest matched page (`handle.permission`), if any. */
+function usePagePermission() {
+  const matches = useMatches();
+  for (let i = matches.length - 1; i >= 0; i -= 1) {
+    const handle = matches[i]?.handle;
+    if (isRouteHandle(handle) && handle.permission) return handle.permission;
+  }
+  return undefined;
+}
+
 /**
  * App shell: sidebar + topbar stay put; only the page content fades in on navigation.
  *
@@ -52,14 +86,14 @@ function Shell({ children }: { children: React.ReactNode }) {
  * @maintainer Hardiksinh Rajput
  * @since
  * @updated 2026-12-14
- * @description Sidebar shell around every `_admin.*` page.
+ * @description Sidebar shell around every `_admin.*` page, with the user menu in the header. A page
+ * whose right (`handle.permission`) the user lacks shows "No access" instead (the API checks too).
  */
 export default function AdminLayout() {
-  return (
-    <Shell>
-      <Outlet />
-    </Shell>
-  );
+  const { can } = useAuth();
+  const permission = usePagePermission();
+
+  return <Shell>{permission && !can(permission) ? <NoAccess /> : <Outlet />}</Shell>;
 }
 
 /**

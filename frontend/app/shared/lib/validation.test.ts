@@ -29,6 +29,7 @@ describe('validation › admin password policy', () => {
 
   it.each([
     ['too short', 'aB3#'],
+    ['more than 15 characters', 'Passw0rd!Passw0rd'], // pragma: allowlist secret
     ['no uppercase', 'passw0rd!'],
     ['no lowercase', 'PASSW0RD!'],
     ['no number', 'Password!'],

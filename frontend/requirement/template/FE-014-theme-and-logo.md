@@ -11,7 +11,7 @@
 | Estimate        | 4 h                                                       |
 | Actual          | -                                                         |
 | Owner           | Hardik Rajput                                             |
-| Status          | Not Started                                               |
+| Status          | Done                                                      |
 | Depends on      | FE-003                                                    |
 | Blocks          | FE-015                                                    |
 
@@ -54,6 +54,14 @@ A richer, recognisable look for the whole admin app before the auth screens are 
 ## Test plan
 
 - Existing tests pass; manual check of every page in light and dark at 360px and desktop.
+
+## Changed during build
+
+- Picked option A "Teal Harbor" (brand `#0F766E`, slate neutrals, dark-mode primary `#2DD4BF`) from 2 options on a
+  design canvas; logo = mark + "SupportDesk" wordmark (`APP.wordmarkStart` / `wordmarkEnd`).
+- Auth gradient tokens `--auth-from`, `--auth-via`, `--auth-to`; every token pair checked for WCAG AA in light and
+  dark (white on each gradient stop >= 4.5:1).
+- `brand-wordmark.tsx` replaced by `BrandLogo` (with an `inverse` look for the auth panel).
 
 ## Definition of done
 

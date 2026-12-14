@@ -7,7 +7,7 @@ import {
   ScrollRestoration,
 } from 'react-router';
 
-import { BrandWordmark } from '~/shared/components/brand-wordmark';
+import { BrandLogo } from '~/shared/components/brand-logo';
 import { Toaster } from '~/shared/components/ui/sonner';
 import { TooltipProvider } from '~/shared/components/ui/tooltip';
 import { APP } from '~/shared/constants/app';
@@ -58,7 +58,11 @@ export function HydrateFallback() {
       aria-busy="true"
       aria-label={`Loading ${APP.title}`}
     >
-      <BrandWordmark className="animate-pulse text-3xl motion-reduce:animate-none" />
+      <BrandLogo
+        className="animate-pulse motion-reduce:animate-none"
+        markClassName="size-11"
+        wordmarkClassName="text-3xl"
+      />
     </main>
   );
 }

@@ -115,3 +115,92 @@ describe('api › apiPost / apiPut / apiDelete', () => {
     expect(parseError(error)).toMatchObject({ code: 'NOT_FOUND', message: 'Ticket 999 not found' });
   });
 });
+
+describe('api › session refresh', () => {
+  const unauthenticated = () =>
+    HttpResponse.json({ code: 'UNAUTHENTICATED', message: 'Please log in.' }, { status: 401 });
+
+  it('should refresh the session once on a 401 and repeat the request', async () => {
+    let ticketCalls = 0;
+    let refreshCalls = 0;
+    server.use(
+      http.get('*/api/tickets', () => {
+        ticketCalls += 1;
+        return ticketCalls === 1 ? unauthenticated() : HttpResponse.json({ items: [] });
+      }),
+      http.post('*/api/auth/refresh', () => {
+        refreshCalls += 1;
+        return HttpResponse.json({ id: 1 });
+      }),
+    );
+
+    await expect(apiGet('/api/tickets')).resolves.toEqual({ items: [] });
+    expect(ticketCalls).toBe(2);
+    expect(refreshCalls).toBe(1);
+  });
+
+  it('should give up with 401 when the refresh fails', async () => {
+    let ticketCalls = 0;
+    server.use(
+      http.get('*/api/tickets', () => {
+        ticketCalls += 1;
+        return unauthenticated();
+      }),
+      http.post('*/api/auth/refresh', unauthenticated),
+    );
+
+    const error = await apiGet('/api/tickets').catch((e: unknown) => e);
+
+    expect(parseError(error).code).toBe('UNAUTHENTICATED');
+    expect(ticketCalls).toBe(1);
+  });
+
+  it('should share ONE refresh between parallel 401s', async () => {
+    let refreshCalls = 0;
+    const seen = new Set<string>();
+    server.use(
+      http.get('*/api/:thing', ({ params }) => {
+        const thing = String(params.thing);
+        // Each path fails once, then succeeds after the shared refresh.
+        if (!seen.has(thing)) {
+          seen.add(thing);
+          return unauthenticated();
+        }
+        return HttpResponse.json({ thing });
+      }),
+      http.post('*/api/auth/refresh', async () => {
+        refreshCalls += 1;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return HttpResponse.json({ id: 1 });
+      }),
+    );
+
+    const results = await Promise.all([apiGet('/api/a'), apiGet('/api/b'), apiGet('/api/c')]);
+
+    expect(results).toEqual([{ thing: 'a' }, { thing: 'b' }, { thing: 'c' }]);
+    expect(refreshCalls).toBe(1);
+  });
+
+  it('should not refresh when the login itself answers 401 (wrong password)', async () => {
+    let refreshCalls = 0;
+    server.use(
+      http.post('*/api/auth/login', () =>
+        HttpResponse.json(
+          { code: 'INVALID_CREDENTIALS', message: 'Invalid email or password.' },
+          { status: 401 },
+        ),
+      ),
+      http.post('*/api/auth/refresh', () => {
+        refreshCalls += 1;
+        return HttpResponse.json({ id: 1 });
+      }),
+    );
+
+    const error = await apiPost('/api/auth/login', { email: 'a@b.co', password: 'x' }).catch(
+      (e: unknown) => e,
+    );
+
+    expect(parseError(error).code).toBe('INVALID_CREDENTIALS');
+    expect(refreshCalls).toBe(0);
+  });
+});

@@ -2,8 +2,9 @@
 
 ## Project
 
-- Admin-style web app built on the React Router + Vite starter library. **Frontend only** (SPA),
-  no sign-in and no built-in API client. One page today: the dashboard at `/` in the sidebar shell.
+- Admin SPA for the support automation POC (React Router + Vite starter). **Frontend only**; talks to
+  the auth-service and ticket-service through the Vite `/api` proxy. Login screens under `_auth`, the
+  signed-in shell under `_admin` (landing page `/dashboard`).
 - README.md explains architecture, folder map, how to add routes / modules / API calls and theming.
 
 ## Tech stack
@@ -41,7 +42,7 @@
 ```
 app/root.tsx · app/routes.ts (flatRoutes) · app/routes/ (route files) · app/styles/app.css
 app/modules/<module>/{pages/,components/,hooks/use-column.tsx,constants.ts}
-# modules/auth/ is an empty placeholder (.gitkeep) kept for structure
+# modules/auth/ = login, forgot / reset / change password (session helpers in shared/lib/auth.ts)
 app/shared/{components/ui/,components/,lib/,hooks/,constants/,test/}
 ```
 
@@ -53,7 +54,8 @@ New screen → `modules/<m>/pages/` + a one-line re-export file in `app/routes/`
 
 - No em dash (U+2014) anywhere in the repo: code, comments, UI copy, docs, commits. Use a hyphen `-`, comma, colon, parentheses or two sentences instead.
 - Modules expose only `pages/`, re-exported from `app/routes/`; no cross-module imports. Shared code goes to `app/shared/`.
-- API calls: route `clientLoader` / `fetch` with `API_URL`; throw `ApiError` and show errors via `parseError` / `applyFieldErrors` / `toastError` (`shared/lib/errors.ts`).
+- API calls: route `clientLoader` / `apiGet|Post|Put|Delete` (`shared/lib/api.ts`, cookies + one refresh-and-retry on 401); throw `ApiError` and show errors via `parseError` / `applyFieldErrors` / `toastError` (`shared/lib/errors.ts`).
+- Rights: page right in `handle.permission`, buttons / nav via `useAuth().can(...)`. UI checks are UX only; the backend enforces (401 / 403).
 - No business calculations in the UI (prices, totals, rates): display server values.
 - Every route has `handle: { breadcrumb }`; list page/sort/filters live in URL search params.
 - Lists: shared `DataTable` + module `use-column` hook; status labels / tones via `shared/constants/status.ts`.
@@ -62,9 +64,9 @@ New screen → `modules/<m>/pages/` + a one-line re-export file in `app/routes/`
 
 ## Env & secrets
 
-- `.env` (gitignored) from `.env.example`: `VITE_API_URL`, public values only, never secrets.
+- `.env` (gitignored) from `.env.example`: `VITE_API_URL` (keep empty to use the dev proxy), `AUTH_API_PROXY`, `TICKET_API_PROXY`; public values only, never secrets.
 - Read `import.meta.env.VITE_*` only in `app/shared/lib/`. Never commit `.env`; Claude is denied reading it.
-- If you add auth: httpOnly cookies (`credentials: 'include'`); never store tokens in JS.
+- Auth: httpOnly cookies only (`credentials: 'include'`); never store tokens in JS. Redirect params go through `safeRedirectPath`.
 
 ## Database
 

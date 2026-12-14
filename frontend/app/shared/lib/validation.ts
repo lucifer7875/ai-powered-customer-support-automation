@@ -15,9 +15,12 @@ export interface PasswordRule {
   test: (value: string) => boolean;
 }
 
-/** Password policy (mirror your server's rules); drives both `rules.password` and the checklist. */
+/**
+ * Password policy, identical to the auth service (BE-021, `app/core/password_policy.py`): 8-15
+ * characters, 1 uppercase, 1 lowercase, 1 number, 1 special. Drives `rules.password` and the checklist.
+ */
 export const PASSWORD_RULES: readonly PasswordRule[] = [
-  { key: 'length', label: 'At least 8 characters', test: (v) => v.length >= 8 },
+  { key: 'length', label: '8-15 characters', test: (v) => v.length >= 8 && v.length <= 15 },
   { key: 'upper', label: 'One uppercase letter', test: (v) => /[A-Z]/.test(v) },
   { key: 'lower', label: 'One lowercase letter', test: (v) => /[a-z]/.test(v) },
   { key: 'number', label: 'One number', test: (v) => /\d/.test(v) },
@@ -38,9 +41,9 @@ export const rules = {
     maxLength: { value: 254, message: validationMessages.emailTooLong },
     pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: validationMessages.emailInvalid },
   },
+  /** A new password (reset, change, user create): the full policy. */
   password: {
     required: 'Enter a password',
-    maxLength: maxChars(72),
     validate: {
       policy: (value: string) =>
         PASSWORD_RULES.every((rule) => rule.test(value)) || PASSWORD_POLICY_MESSAGE,

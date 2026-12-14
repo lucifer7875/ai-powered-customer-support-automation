@@ -45,7 +45,7 @@ The web dashboard is where a human stays in control of the AI:
 
 | Route                                | Screen                                                                           | Ticket                 |
 | ------------------------------------ | -------------------------------------------------------------------------------- | ---------------------- |
-| `/`                                  | Redirect to `/tickets`                                                           | FE-003                 |
+| `/`                                  | Redirect to `/dashboard` (home after login)                                      | FE-003, FE-016         |
 | `/tickets`                           | Ticket list with filters, badges, sorting, paging                                | FE-004                 |
 | `/tickets/new`                       | Create ticket form                                                               | FE-004                 |
 | `/tickets/:id`                       | Ticket detail: content, AI result, sources, draft, live progress, review actions | FE-005, FE-006, FE-007 |
@@ -165,15 +165,15 @@ Each ticket has its own file in [template/](template/). Blank ticket format: [te
 | [FE-006](template/FE-006-live-agent-progress.md)           | Live agent progress tracker                      | 13  | 31-Dec-2026 | Week 3    | Medium   | 5      | FE-005, BE-010         | Not Started |
 | [FE-007](template/FE-007-approve-edit-reject-ui.md)        | Approve / Edit / Reject UI                       | 14  | 04-Jan-2027 | Week 3    | High     | 4      | FE-005, BE-011         | Not Started |
 | [FE-008](template/FE-008-kb-management-page.md)            | KB management page                               | 15  | 05-Jan-2027 | Week 3    | Medium   | 5      | FE-003, BE-012         | Not Started |
-| [FE-009](template/FE-009-analytics-dashboard.md)           | Analytics dashboard                              | 16  | 06-Jan-2027 | Week 4    | Medium   | 5      | FE-003, BE-013         | Not Started |
+| [FE-009](template/FE-009-analytics-dashboard.md)           | Analytics dashboard                              | 16  | 06-Jan-2027 | Week 4    | Medium   | 5      | FE-003, BE-013         | Done        |
 | [FE-010](template/FE-010-error-states-failed-runs.md)      | Error states, failed-run UI, validation          | 17  | 07-Jan-2027 | Week 4    | High     | 2      | FE-006, BE-014         | Not Started |
 | [FE-011](template/FE-011-frontend-smoke-tests.md)          | Frontend smoke tests of main flows               | 18  | 08-Jan-2027 | Week 4    | High     | 3      | FE-010                 | Not Started |
 | [FE-012](template/FE-012-frontend-docs-demo-prep.md)       | Frontend docs + demo prep                        | 19  | 11-Jan-2027 | Week 4    | Medium   | 3      | FE-011                 | Not Started |
 | [FE-013](template/FE-013-buffer-final-demo.md)             | Buffer + final demo (frontend)                   | 20  | 12-Jan-2027 | Week 4    | High     | 4      | FE-012                 | Not Started |
 |                                                            | **Total (POC plan)**                             |     |             |           |          | **59** |                        |             |
-| [FE-014](template/FE-014-theme-and-logo.md)                | Brand theme, colours and logo                    | -   | -           | Auth ext. | High     | 4      | FE-003                 | Not Started |
-| [FE-015](template/FE-015-auth-screens.md)                  | Login, forgot, reset and change password screens | -   | -           | Auth ext. | High     | 8      | FE-014, BE-020, BE-021 | Not Started |
-| [FE-016](template/FE-016-session-guard-permissions.md)     | Session, route guard and permission-aware UI     | -   | -           | Auth ext. | High     | 4      | FE-015, BE-020, BE-023 | Not Started |
+| [FE-014](template/FE-014-theme-and-logo.md)                | Brand theme, colours and logo                    | -   | -           | Auth ext. | High     | 4      | FE-003                 | Done        |
+| [FE-015](template/FE-015-auth-screens.md)                  | Login, forgot, reset and change password screens | -   | -           | Auth ext. | High     | 8      | FE-014, BE-020, BE-021 | Done        |
+| [FE-016](template/FE-016-session-guard-permissions.md)     | Session, route guard and permission-aware UI     | -   | -           | Auth ext. | High     | 4      | FE-015, BE-020, BE-023 | Done        |
 | [FE-017](template/FE-017-users-management.md)              | Users management screen                          | -   | -           | Auth ext. | Medium   | 4      | FE-016, BE-022         | Not Started |
 | [FE-018](template/FE-018-roles-and-rights.md)              | Roles and rights screen                          | -   | -           | Auth ext. | Medium   | 4      | FE-016, BE-022         | Not Started |
 |                                                            | **Total (auth extension)**                       |     |             |           |          | **24** |                        |             |

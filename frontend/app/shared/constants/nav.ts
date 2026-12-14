@@ -1,5 +1,7 @@
 import { BookOpen, LayoutDashboard, type LucideIcon, Ticket, TicketPlus } from 'lucide-react';
 
+import type { PermissionKey } from '~/shared/lib/api-types';
+
 export interface NavLeaf {
   label: string;
   to: string;
@@ -7,6 +9,8 @@ export interface NavLeaf {
 
 export interface NavItem extends NavLeaf {
   icon: LucideIcon;
+  /** Hidden from users whose role lacks this right. */
+  permission?: PermissionKey;
   children?: NavLeaf[];
 }
 
@@ -16,10 +20,10 @@ export interface NavItem extends NavLeaf {
  *    children: [{ label: 'All users', to: '/users' }, { label: 'Roles', to: '/users/roles' }] }`.
  */
 export const NAV_ITEMS: NavItem[] = [
-  { label: 'Tickets', to: '/tickets', icon: Ticket },
-  { label: 'New ticket', to: '/tickets/new', icon: TicketPlus },
-  { label: 'Knowledge base', to: '/kb', icon: BookOpen },
-  { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard },
+  { label: 'Dashboard', to: '/dashboard', icon: LayoutDashboard, permission: 'dashboard.view' },
+  { label: 'Tickets', to: '/tickets', icon: Ticket, permission: 'tickets.view' },
+  { label: 'New ticket', to: '/tickets/new', icon: TicketPlus, permission: 'tickets.create' },
+  { label: 'Knowledge base', to: '/kb', icon: BookOpen, permission: 'kb.view' },
 ];
 
 /** Sidebar footer links, below the divider (e.g. Settings). */
