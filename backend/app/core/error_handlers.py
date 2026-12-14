@@ -1,4 +1,8 @@
-"""Turns every error into the same JSON shape the frontend expects."""
+"""Turns every error into the same JSON shape the frontend expects.
+
+Starlette types every exception handler as `(Request, Exception)`, so each handler takes `Exception`
+and narrows it with `isinstance`. Each one is registered only for its own exception class.
+"""
 
 import logging
 
@@ -13,7 +17,8 @@ from app.utils.errors import error_response, validation_errors_to_dict
 logger = logging.getLogger(__name__)
 
 
-async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
+async def app_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, AppError)
     return error_response(
         request,
         status_code=exc.status_code,
@@ -23,7 +28,8 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
     )
 
 
-async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+async def validation_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, RequestValidationError)
     return error_response(
         request,
         status_code=422,
@@ -33,7 +39,8 @@ async def validation_error_handler(request: Request, exc: RequestValidationError
     )
 
 
-async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+async def http_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, StarletteHTTPException)
     return error_response(
         request,
         status_code=exc.status_code,
