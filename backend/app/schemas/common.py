@@ -1,5 +1,7 @@
 """Schemas shared by every feature."""
 
+from enum import StrEnum
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -16,6 +18,20 @@ class Page[T](BaseSchema):
     total: int
     page: int
     page_size: int
+
+
+class SortOrder(StrEnum):
+    """Sort direction for list endpoints (`order` query param).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-14
+    @updated 2026-12-14
+    @description asc or desc.
+    """
+
+    ASC = "asc"
+    DESC = "desc"
 
 
 class ErrorResponse(BaseModel):

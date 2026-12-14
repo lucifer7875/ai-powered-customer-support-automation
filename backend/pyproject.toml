@@ -12,6 +12,8 @@ dependencies = [
     "sqlalchemy>=2.1,<2.2",
     "psycopg[binary]>=3.3",
     "alembic>=1.20",
+    "pgvector>=0.5.1",  # SQLAlchemy Vector type for KB embeddings
+    "email-validator>=2.4",  # EmailStr in request schemas
 ]
 
 [project.optional-dependencies]

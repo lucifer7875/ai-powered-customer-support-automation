@@ -1,0 +1,5 @@
+# Root-level files (backend/ and frontend/ have their own .gitignore)
+.env
+.env.*
+!.env.example
+.ruff_cache/

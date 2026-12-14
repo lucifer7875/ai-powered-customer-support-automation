@@ -1,0 +1,222 @@
+[
+  {
+    "id": 1,
+    "subject": "Charged twice this month",
+    "body": "Hi, my card was charged twice for the March subscription (two payments of 49 USD on the same day). Please refund the duplicate charge.",
+    "customer_name": "Aarav Mehta",
+    "customer_email": "aarav.mehta@example.com",
+    "expected_category": "BILLING",
+    "expected_priority": "MEDIUM",
+    "expected_sentiment": "NEGATIVE",
+    "ambiguous": false
+  },
+  {
+    "id": 2,
+    "subject": "Refund for annual plan",
+    "body": "I upgraded to the annual plan by mistake yesterday and would like to switch back to monthly and get a refund for the difference.",
+    "customer_name": "Priya Nair",
+    "customer_email": "priya.nair@example.com",
+    "expected_category": "BILLING",
+    "expected_priority": "MEDIUM",
+    "expected_sentiment": "NEUTRAL",
+    "ambiguous": false
+  },
+  {
+    "id": 3,
+    "subject": "Add VAT number to invoice",
+    "body": "Could you add our company VAT number GB123456789 to the invoices for the last two months? Our accountant needs it.",
+    "customer_name": "Liam Carter",
+    "customer_email": "liam.carter@example.com",
+    "expected_category": "BILLING",
+    "expected_priority": "LOW",
+    "expected_sentiment": "NEUTRAL",
+    "ambiguous": false
+  },
+  {
+    "id": 4,
+    "subject": "Payment failed and account suspended",
+    "body": "Our payment failed overnight and now the whole team is locked out. We have a client deadline today and cannot work at all. Please restore access immediately.",
+    "customer_name": "Sofia Rossi",
+    "customer_email": "sofia.rossi@example.com",
+    "expected_category": "BILLING",
+    "expected_priority": "URGENT",
+    "expected_sentiment": "NEGATIVE",
+    "ambiguous": false
+  },
+  {
+    "id": 5,
+    "subject": "Change billing date",
+    "body": "Is it possible to move our billing date from the 3rd to the 25th of each month to match our payroll cycle?",
+    "customer_name": "Kenji Tanaka",
+    "customer_email": "kenji.tanaka@example.com",
+    "expected_category": "BILLING",
+    "expected_priority": "LOW",
+    "expected_sentiment": "NEUTRAL",
+    "ambiguous": false
+  },
+  {
+    "id": 6,
+    "subject": "App crashes when exporting PDF",
+    "body": "Every time I export a report to PDF the desktop app closes without any message. This started after the last update and I need these reports weekly.",
+    "customer_name": "Emma Schmidt",
+    "customer_email": "emma.schmidt@example.com",
+    "expected_category": "TECHNICAL",
+    "expected_priority": "HIGH",
+    "expected_sentiment": "NEGATIVE",
+    "ambiguous": false
+  },
+  {
+    "id": 7,
+    "subject": "Dashboard down for the whole team",
+    "body": "Since 9 am nobody in our company can open the dashboard, we only get a 500 error page. Our support operation is completely stopped.",
+    "customer_name": "Omar Haddad",
+    "customer_email": "omar.haddad@example.com",
+    "expected_category": "TECHNICAL",
+    "expected_priority": "URGENT",
+    "expected_sentiment": "NEGATIVE",
+    "ambiguous": false
+  },
+  {
+    "id": 8,
+    "subject": "API returns 429 too often",
+    "body": "Our integration gets HTTP 429 responses after about 50 requests per minute. What is the exact rate limit and can it be raised for our plan?",
+    "customer_name": "Lucas Martin",
+    "customer_email": "lucas.martin@example.com",
+    "expected_category": "TECHNICAL",
+    "expected_priority": "MEDIUM",
+    "expected_sentiment": "NEUTRAL",
+    "ambiguous": false
+  },
+  {
+    "id": 9,
+    "subject": "Mobile sync is slow",
+    "body": "On the Android app new items take about a minute to appear after I create them on the web. It works, just slowly. Is this expected?",
+    "customer_name": "Ananya Iyer",
+    "customer_email": "ananya.iyer@example.com",
+    "expected_category": "TECHNICAL",
+    "expected_priority": "LOW",
+    "expected_sentiment": "NEUTRAL",
+    "ambiguous": false
+  },
+  {
+    "id": 10,
+    "subject": "Wrong numbers after CSV import",
+    "body": "After importing our customer list from CSV, all the amounts are multiplied by 100. We cannot use the reports until this is fixed.",
+    "customer_name": "Noah Williams",
+    "customer_email": "noah.williams@example.com",
+    "expected_category": "TECHNICAL",
+    "expected_priority": "HIGH",
+    "expected_sentiment": "NEGATIVE",
+    "ambiguous": false
+  },
+  {
+    "id": 11,
+    "subject": "Password reset email not arriving",
+    "body": "I forgot my password and requested a reset three times, but the email never arrives. I checked the spam folder too. How can I get back in?",
+    "customer_name": "Chloe Dubois",
+    "customer_email": "chloe.dubois@example.com",
+    "expected_category": "ACCOUNT",
+    "expected_priority": "MEDIUM",
+    "expected_sentiment": "NEGATIVE",
+    "ambiguous": false
+  },
+  {
+    "id": 12,
+    "subject": "Change my login email",
+    "body": "I am moving to a new company email address. How do I change the email I use to sign in without losing my data?",
+    "customer_name": "Mateo Garcia",
+    "customer_email": "mateo.garcia@example.com",
+    "expected_category": "ACCOUNT",
+    "expected_priority": "LOW",
+    "expected_sentiment": "NEUTRAL",
+    "ambiguous": false
+  },
+  {
+    "id": 13,
+    "subject": "Someone logged into my account",
+    "body": "I received a login alert from a country I have never visited and my profile name was changed. I think my account was hacked. Please lock it now.",
+    "customer_name": "Hannah Becker",
+    "customer_email": "hannah.becker@example.com",
+    "expected_category": "ACCOUNT",
+    "expected_priority": "URGENT",
+    "expected_sentiment": "NEGATIVE",
+    "ambiguous": false
+  },
+  {
+    "id": 14,
+    "subject": "Delete my account and data",
+    "body": "Please permanently delete my account and all personal data you hold about me, as allowed under GDPR. Confirm when it is done.",
+    "customer_name": "Ravi Kumar",
+    "customer_email": "ravi.kumar@example.com",
+    "expected_category": "ACCOUNT",
+    "expected_priority": "HIGH",
+    "expected_sentiment": "NEUTRAL",
+    "ambiguous": false
+  },
+  {
+    "id": 15,
+    "subject": "Add two teammates",
+    "body": "We are growing and I would like to add two new teammates to our workspace with editor rights. Where do I do that?",
+    "customer_name": "Isabella Costa",
+    "customer_email": "isabella.costa@example.com",
+    "expected_category": "ACCOUNT",
+    "expected_priority": "LOW",
+    "expected_sentiment": "POSITIVE",
+    "ambiguous": false
+  },
+  {
+    "id": 16,
+    "subject": "Thank you for the quick help",
+    "body": "Just wanted to say thanks to your team for solving my issue so fast last week. Great service!",
+    "customer_name": "Ethan Brown",
+    "customer_email": "ethan.brown@example.com",
+    "expected_category": "GENERAL",
+    "expected_priority": "LOW",
+    "expected_sentiment": "POSITIVE",
+    "ambiguous": false
+  },
+  {
+    "id": 17,
+    "subject": "Is there an iPad app?",
+    "body": "Do you have a native app for iPad, or should I use the website in Safari? I mostly work from a tablet.",
+    "customer_name": "Mia Johansson",
+    "customer_email": "mia.johansson@example.com",
+    "expected_category": "GENERAL",
+    "expected_priority": "LOW",
+    "expected_sentiment": "NEUTRAL",
+    "ambiguous": false
+  },
+  {
+    "id": 18,
+    "subject": "Partnership inquiry",
+    "body": "We run a consulting firm and would like to discuss a reseller partnership. Who is the right person to talk to?",
+    "customer_name": "Daniel Okafor",
+    "customer_email": "daniel.okafor@example.com",
+    "expected_category": "GENERAL",
+    "expected_priority": "LOW",
+    "expected_sentiment": "NEUTRAL",
+    "ambiguous": false
+  },
+  {
+    "id": 19,
+    "subject": "It is not working again",
+    "body": "It stopped working again since yesterday. Same as last time. Please look into it.",
+    "customer_name": "Zara Ahmed",
+    "customer_email": "zara.ahmed@example.com",
+    "expected_category": "GENERAL",
+    "expected_priority": "MEDIUM",
+    "expected_sentiment": "NEGATIVE",
+    "ambiguous": true
+  },
+  {
+    "id": 20,
+    "subject": "Charged but cannot log in",
+    "body": "I was charged for renewal but I also cannot log in anymore, and the export I started is missing. Not sure which team should look at this.",
+    "customer_name": "Felix Wagner",
+    "customer_email": "felix.wagner@example.com",
+    "expected_category": "GENERAL",
+    "expected_priority": "HIGH",
+    "expected_sentiment": "NEGATIVE",
+    "ambiguous": true
+  }
+]
