@@ -1,0 +1,14 @@
+# Husky runs hooks from the git root (the folder that holds frontend/ and backend/).
+if git diff --cached --name-only | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+  echo "❌ .env file staged. Remove it: git restore --staged <file>"
+  exit 1
+fi
+node frontend/.claude/scripts/check-git-names.mjs branch
+node frontend/.claude/scripts/check-core-skills-lock.mjs
+(cd frontend && npx lint-staged)
+# Backend checks: pre-commit framework, root .pre-commit-config.yaml (scoped to ^backend/ there).
+if [ -x backend/.venv/bin/pre-commit ]; then
+  backend/.venv/bin/pre-commit run --hook-stage pre-commit
+else
+  echo "husky: backend/.venv/bin/pre-commit not found, backend checks skipped"
+fi

@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build / generated output
+build/
+.react-router/
+coverage/
+*.min.*
+
+# Lockfiles
+package-lock.json
+skills-lock.json
+
+# Logs
+*.log
+
+# Large binaries / media
+*.docx
+*.pdf
+*.zip
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.woff
+*.woff2
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx

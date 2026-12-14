@@ -1,0 +1,10 @@
+build
+.react-router
+coverage
+node_modules
+package-lock.json
+README.md
+# Vendored third-party skill, kept identical to upstream
+.claude/skills/code-guidelines/project-specific/templates/ui-ux-pro-max
+# Generated + locked by /setup-project-context (hashes in core-skills/.lock)
+.claude/skills/code-guidelines/core-skills

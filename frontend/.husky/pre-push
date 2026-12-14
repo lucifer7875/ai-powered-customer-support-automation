@@ -1,0 +1,27 @@
+# Husky runs hooks from the git root (the folder that holds frontend/ and backend/).
+branch=$(git rev-parse --abbrev-ref HEAD)
+if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
+  echo "❌ Direct push to $branch is not allowed. Open a PR."
+  exit 1
+fi
+# Push range = merge-base with origin/<baseBranch> (frontend/.claude/review-config.json) .. HEAD.
+base_branch=$(node -p "require('./frontend/.claude/review-config.json').baseBranch")
+from=$(git merge-base HEAD "origin/$base_branch" 2>/dev/null || true)
+if [ -z "$from" ] || git diff --name-only "$from" HEAD | grep -q '^frontend/'; then
+  cd frontend
+  npm run typecheck
+  npm test
+  # package-lock.json is not tracked; recreate it locally if missing (npm audit needs it).
+  [ -f package-lock.json ] || npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+  npm audit --audit-level=high
+  cd ..
+fi
+if [ -x backend/.venv/bin/pre-commit ]; then
+  if [ -n "$from" ]; then
+    backend/.venv/bin/pre-commit run --hook-stage pre-push --from-ref "$from" --to-ref HEAD
+  else
+    backend/.venv/bin/pre-commit run --hook-stage pre-push --all-files
+  fi
+else
+  echo "husky: backend/.venv/bin/pre-commit not found, backend checks skipped"
+fi

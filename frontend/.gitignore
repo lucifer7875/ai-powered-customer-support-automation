@@ -1,0 +1,25 @@
+# Dependencies
+/node_modules/
+
+# React Router / build output
+/.react-router/
+/build/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Tests
+/coverage/
+
+
+# OS / editor
+.DS_Store
+*.log
+
+# Lockfile (not tracked by team choice)
+package-lock.json
+
+# Python (vendored skill scripts)
+__pycache__/
