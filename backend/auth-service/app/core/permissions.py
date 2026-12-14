@@ -28,7 +28,8 @@ MODULES: tuple[Module, ...] = (
     Module("kb", "Knowledge base", ("view", "create", "edit", "delete")),
     Module("dashboard", "Dashboard", ("view",)),
     Module("users", "Users", ("view", "create", "edit", "delete")),
-    Module("roles", "Roles", ("view", "create", "edit", "delete")),
+    # Roles are a fixed set (seeded); they can be viewed and edited, never added or deleted.
+    Module("roles", "Roles", ("view", "edit")),
 )
 
 

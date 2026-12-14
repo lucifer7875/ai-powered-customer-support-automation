@@ -19,9 +19,7 @@ export const ALL_PERMISSIONS: PermissionKey[] = [
   'users.edit',
   'users.delete',
   'roles.view',
-  'roles.create',
   'roles.edit',
-  'roles.delete',
 ];
 
 /** The seeded "Viewer" role. */
@@ -34,6 +32,7 @@ export function makeUser(permissions: PermissionKey[] = ALL_PERMISSIONS): Curren
     email: 'asha.rao@example.com',
     role: { id: 1, name: 'Super Admin', is_system: true },
     permissions,
+    must_change_password: false,
   };
 }
 

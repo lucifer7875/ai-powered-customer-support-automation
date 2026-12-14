@@ -20,6 +20,7 @@ from app.db.session import get_db
 from app.main import app
 from app.models.role import Role
 from app.models.user import User
+from app.services.email_templates import EmailContent
 from app.services.seed import run_seed
 
 # ---------- Keys and hashing: set once, before any test runs ----------
@@ -78,6 +79,18 @@ def sent_emails(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
         sent.append({"to": to, "name": name, "link": link})
 
     monkeypatch.setattr("app.api.routes.auth.send_reset_email", fake_send)
+    return sent
+
+
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
+    """Catch every other email (login details, admin reset, welcome) instead of talking to SMTP."""
+    sent: list[dict[str, str]] = []
+
+    def fake_send(to: str, content: EmailContent) -> None:
+        sent.append({"to": to, "subject": content.subject, "text": content.text})
+
+    monkeypatch.setattr("app.services.email_service.send_email", fake_send)
     return sent
 
 

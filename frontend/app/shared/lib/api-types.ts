@@ -127,9 +127,7 @@ export type PermissionKey =
   | 'users.edit'
   | 'users.delete'
   | 'roles.view'
-  | 'roles.create'
-  | 'roles.edit'
-  | 'roles.delete';
+  | 'roles.edit';
 
 export interface RoleBrief {
   id: number;
@@ -144,7 +142,10 @@ export interface CurrentUser {
   name: string;
   email: string;
   role: RoleBrief;
+  /** Empty while `must_change_password` is true. */
   permissions: PermissionKey[];
+  /** True after an admin set the password: the app sends the user to `/set-password` first. */
+  must_change_password: boolean;
 }
 
 /** Body of `POST /api/auth/login`. */
@@ -172,4 +173,93 @@ export interface ResetPasswordInput {
 
 export interface MessageResponse {
   message: string;
+}
+
+// ---------- Users (`/api/users`, auth service) ----------
+
+/** A user as `GET /api/users` and `GET /api/users/{id}` return it (never a password). */
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  is_active: boolean;
+  /** True until the user chose their own password after an admin set it. */
+  must_change_password: boolean;
+  role: RoleBrief;
+  last_login_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Query params of `GET /api/users`. */
+export interface UserListParams {
+  q?: string;
+  role_id?: number;
+  is_active?: boolean;
+  sort?: 'name' | 'email' | 'created_at' | 'last_login_at';
+  order?: SortOrder;
+  page?: number;
+  page_size?: number;
+}
+
+/**
+ * A password typed by the admin, or `generate_password: true` for one made by the server. Send
+ * exactly one; either way it is emailed to the user, who must change it at the next login.
+ */
+export interface PasswordChoiceInput {
+  password?: string;
+  generate_password?: boolean;
+}
+
+/** Body of `POST /api/users` (201). */
+export interface UserCreateInput extends PasswordChoiceInput {
+  name: string;
+  email: string;
+  role_id: number;
+}
+
+/** Body of `POST /api/users/{id}/reset-password` (204; Super Admin only). */
+export type AdminPasswordResetInput = PasswordChoiceInput;
+
+/** Body of `PUT /api/users/{id}` (passwords change only through the password flows). */
+export interface UserUpdateInput {
+  name: string;
+  email: string;
+  role_id: number;
+  is_active: boolean;
+}
+
+// ---------- Roles and rights (`/api/roles`, `/api/permissions`, auth service) ----------
+
+/** A role with its permission keys; Super Admin (`is_system`) lists every key. */
+export interface Role {
+  id: number;
+  name: string;
+  description: string;
+  is_system: boolean;
+  permissions: PermissionKey[];
+  user_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Body of `PUT /api/roles/{id}` (roles are a fixed set: never added or deleted). */
+export interface RoleInput {
+  name: string;
+  description: string;
+  permissions: PermissionKey[];
+}
+
+/** One right of a module, e.g. `{ key: 'tickets.view', right: 'view', label: 'View' }`. */
+export interface PermissionRight {
+  key: PermissionKey;
+  right: string;
+  label: string;
+}
+
+/** One row of the rights grid from `GET /api/permissions`, in the server's fixed order. */
+export interface PermissionModule {
+  key: string;
+  label: string;
+  rights: PermissionRight[];
 }

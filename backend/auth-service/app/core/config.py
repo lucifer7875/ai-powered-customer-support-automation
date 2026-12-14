@@ -43,14 +43,19 @@ class Settings(BaseSettings):
     superadmin_email: str = ""
     superadmin_password: str = ""
 
-    # ---------- Email (reset links). Locally Mailpit catches everything on port 1025. ----------
+    # ---------- Email (login details, reset links). Locally Mailpit catches everything. ----------
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_user: str = ""
     smtp_password: str = ""
+    # SMTP_USE_SSL: TLS from the first byte (port 465, e.g. Gmail).
+    # SMTP_USE_TLS: plain connection upgraded with STARTTLS (port 587). Use one, not both.
+    smtp_use_ssl: bool = False
     smtp_use_tls: bool = False
     smtp_from: str = "SupportDesk <no-reply@supportdesk.local>"
-    # Base URL of the web app, used in the reset password link
+    # Product name shown in emails (header, subject lines, copyright footer)
+    email_brand_name: str = "SupportDesk"
+    # Base URL of the web app, used for the login and reset password links in emails
     frontend_url: str = "http://localhost:5173"
 
     @property

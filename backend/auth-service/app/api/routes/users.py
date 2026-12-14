@@ -2,13 +2,14 @@
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 
 from app.api.deps import DbSession, IdPath, Pagination, require_permission
 from app.models.user import User
 from app.schemas.common import ErrorResponse, Page
-from app.schemas.user import UserCreate, UserListQuery, UserOut, UserUpdate
+from app.schemas.user import AdminPasswordReset, UserCreate, UserListQuery, UserOut, UserUpdate
 from app.services import user_service
+from app.services.email_service import send_account_created_email, send_admin_reset_email
 
 router = APIRouter(responses={401: {"model": ErrorResponse}, 403: {"model": ErrorResponse}})
 
@@ -39,8 +40,13 @@ def get_user(user_id: IdPath, db: DbSession, _: CanView) -> User:
     status_code=status.HTTP_201_CREATED,
     responses={409: {"model": ErrorResponse}},
 )
-def create_user(data: UserCreate, db: DbSession, actor: CanCreate) -> User:
-    return user_service.create_user(db, data, actor)
+def create_user(
+    data: UserCreate, db: DbSession, actor: CanCreate, background_tasks: BackgroundTasks
+) -> User:
+    user, password = user_service.create_user(db, data, actor)
+    # Sent after the response; the plain password lives only in this email.
+    background_tasks.add_task(send_account_created_email, user.email, user.name, password)
+    return user
 
 
 @router.put(
@@ -59,3 +65,20 @@ def update_user(user_id: IdPath, data: UserUpdate, db: DbSession, actor: CanEdit
 )
 def delete_user(user_id: IdPath, db: DbSession, actor: CanDelete) -> None:
     user_service.delete_user(db, user_id, actor)
+
+
+@router.post(
+    "/{user_id}/reset-password",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+)
+def reset_password(
+    user_id: IdPath,
+    data: AdminPasswordReset,
+    db: DbSession,
+    actor: CanEdit,
+    background_tasks: BackgroundTasks,
+) -> None:
+    """Super Admin only (checked in the service): new temporary password, emailed to the user."""
+    user, password = user_service.reset_user_password(db, user_id, data, actor)
+    background_tasks.add_task(send_admin_reset_email, user.email, user.name, password)

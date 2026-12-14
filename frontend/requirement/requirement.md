@@ -43,20 +43,20 @@ The web dashboard is where a human stays in control of the AI:
 
 ## 4. Routes and screens
 
-| Route                                | Screen                                                                           | Ticket                 |
-| ------------------------------------ | -------------------------------------------------------------------------------- | ---------------------- |
-| `/`                                  | Redirect to `/dashboard` (home after login)                                      | FE-003, FE-016         |
-| `/tickets`                           | Ticket list with filters, badges, sorting, paging                                | FE-004                 |
-| `/tickets/new`                       | Create ticket form                                                               | FE-004                 |
-| `/tickets/:id`                       | Ticket detail: content, AI result, sources, draft, live progress, review actions | FE-005, FE-006, FE-007 |
-| `/kb`                                | Knowledge base list + add / edit / delete                                        | FE-008                 |
-| `/dashboard`                         | Analytics dashboard                                                              | FE-009                 |
-| `/login`                             | Login (outside the sidebar shell, animated)                                      | FE-015                 |
-| `/forgot-password`                   | Request a reset link (outside the shell, animated)                               | FE-015                 |
-| `/reset-password?token=`             | Set a new password with the live checklist (outside the shell, animated)         | FE-015                 |
-| `/account/password`                  | Change password with the live checklist                                          | FE-015                 |
-| `/users`                             | Users list + create / edit / deactivate / delete                                 | FE-017                 |
-| `/roles`, `/roles/new`, `/roles/:id` | Roles list + editor with the modules x rights grid                               | FE-018                 |
+| Route                    | Screen                                                                           | Ticket                 |
+| ------------------------ | -------------------------------------------------------------------------------- | ---------------------- |
+| `/`                      | Redirect to `/dashboard` (home after login)                                      | FE-003, FE-016         |
+| `/tickets`               | Ticket list with filters, badges, sorting, paging                                | FE-004                 |
+| `/tickets/new`           | Create ticket form                                                               | FE-004                 |
+| `/tickets/:id`           | Ticket detail: content, AI result, sources, draft, live progress, review actions | FE-005, FE-006, FE-007 |
+| `/kb`                    | Knowledge base list + add / edit / delete                                        | FE-008                 |
+| `/dashboard`             | Analytics dashboard                                                              | FE-009                 |
+| `/login`                 | Login (outside the sidebar shell, animated)                                      | FE-015                 |
+| `/forgot-password`       | Request a reset link (outside the shell, animated)                               | FE-015                 |
+| `/reset-password?token=` | Set a new password with the live checklist (outside the shell, animated)         | FE-015                 |
+| `/account/password`      | Change password with the live checklist                                          | FE-015                 |
+| `/users`                 | Users list + create / edit / deactivate / delete                                 | FE-017                 |
+| `/roles`, `/roles/:id`   | Roles list + editor with the modules x rights grid (fixed roles: edit only)      | FE-018                 |
 
 Sidebar: Tickets, New ticket, Knowledge base, Dashboard, Users, Roles; each item shows only with its `.view` right.
 Every page inside the shell needs a login (redirect to `/login?redirectTo=`) and its view right ("No access"
@@ -101,7 +101,7 @@ checklist (`PasswordChecklist`) is shown on reset password, change password and 
 | GET | `/api/auth/me` | FE-016 |
 | POST | `/api/auth/change-password` · `/forgot-password` · `/reset-password` | FE-015 |
 | GET / POST / PUT / DELETE | `/api/users[/{id}]` | FE-017 |
-| GET / POST / PUT / DELETE | `/api/roles[/{id}]` · GET `/api/permissions` | FE-018 |
+| GET / PUT | `/api/roles[/{id}]` · GET `/api/permissions` | FE-018 |
 
 Error body `{ code, message, field_errors, request_id }` maps to `ApiError` (`app/shared/lib/errors.ts`).
 Auth paths are served by the auth service; the Vite dev proxy sends `/api/auth`, `/api/users`, `/api/roles` and
@@ -174,8 +174,8 @@ Each ticket has its own file in [template/](template/). Blank ticket format: [te
 | [FE-014](template/FE-014-theme-and-logo.md)                | Brand theme, colours and logo                    | -   | -           | Auth ext. | High     | 4      | FE-003                 | Done        |
 | [FE-015](template/FE-015-auth-screens.md)                  | Login, forgot, reset and change password screens | -   | -           | Auth ext. | High     | 8      | FE-014, BE-020, BE-021 | Done        |
 | [FE-016](template/FE-016-session-guard-permissions.md)     | Session, route guard and permission-aware UI     | -   | -           | Auth ext. | High     | 4      | FE-015, BE-020, BE-023 | Done        |
-| [FE-017](template/FE-017-users-management.md)              | Users management screen                          | -   | -           | Auth ext. | Medium   | 4      | FE-016, BE-022         | Not Started |
-| [FE-018](template/FE-018-roles-and-rights.md)              | Roles and rights screen                          | -   | -           | Auth ext. | Medium   | 4      | FE-016, BE-022         | Not Started |
+| [FE-017](template/FE-017-users-management.md)              | Users management screen                          | -   | -           | Auth ext. | Medium   | 4      | FE-016, BE-022         | Done        |
+| [FE-018](template/FE-018-roles-and-rights.md)              | Roles and rights screen                          | -   | -           | Auth ext. | Medium   | 4      | FE-016, BE-022         | Done        |
 |                                                            | **Total (auth extension)**                       |     |             |           |          | **24** |                        |             |
 
 Shared plan days: Day 1, 2, 13-20 are split between frontend and backend tickets. Day 5, 11, 12 are frontend only.

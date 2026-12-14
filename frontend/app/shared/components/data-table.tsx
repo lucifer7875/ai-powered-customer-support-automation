@@ -77,7 +77,7 @@ function passRowClicks<T>(columns: TableColumn<T>[]): TableColumn<T>[] {
 }
 
 /** Server-side paged / sorted list. Columns come from the module's `hooks/use-column.tsx`. */
-export function DataTable<T extends { id: string }>({
+export function DataTable<T extends { id: string | number }>({
   columns,
   rows,
   total,

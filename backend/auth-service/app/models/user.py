@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import DateTime, ForeignKey, String, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -14,7 +14,8 @@ class User(TimestampMixin, Base):
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
     @updated 2026-12-14
-    @description Login identity, role, active flag and lockout counters. Email is stored lowercase.
+    @description Login identity, role, active flag, lockout counters and the forced password
+    change flag. Email is stored lowercase.
     """
 
     __tablename__ = "users"
@@ -30,5 +31,8 @@ class User(TimestampMixin, Base):
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # True after an admin set the password (create / reset): the user must choose their own
+    # password before they can do anything else.
+    must_change_password: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     role: Mapped[Role] = relationship()

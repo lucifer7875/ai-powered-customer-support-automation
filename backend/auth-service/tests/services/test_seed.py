@@ -57,6 +57,20 @@ def test_seed_is_idempotent_and_keeps_admin_edits(seeded):
     assert _role(seeded, "Support Agent") is None
 
 
+def test_seed_removes_permissions_no_longer_in_code(seeded):
+    stale = Permission(module="roles", right="delete", key="roles.delete", label="Roles: Delete")
+    viewer = _role(seeded, "Viewer")
+    viewer.permissions.append(stale)
+    seeded.commit()
+
+    run_seed(seeded)
+
+    assert seeded.scalar(select(Permission).where(Permission.key == "roles.delete")) is None
+    seeded.expire_all()  # reload the roles' links from the database (cascade removed them)
+    assert "roles.delete" not in {p.key for p in _role(seeded, "Viewer").permissions}
+    assert permission_keys_for(_role(seeded, "Super Admin")) == all_permission_keys()
+
+
 def test_seed_gives_super_admin_new_permissions(seeded):
     super_role = _role(seeded, "Super Admin")
     seeded.delete(seeded.scalar(select(Permission).where(Permission.key == "kb.edit")))

@@ -11,7 +11,7 @@
 | Estimate        | 4 h                                                       |
 | Actual          | -                                                         |
 | Owner           | Hardik Rajput                                             |
-| Status          | Not Started                                               |
+| Status          | Done                                                      |
 | Depends on      | FE-016, BE-022                                            |
 | Blocks          | -                                                         |
 
@@ -48,6 +48,18 @@ Make the predefined modules and rights easy to grant per role.
 ## Test plan
 
 - Vitest + MSW: grid toggles, "all rights" row, read-only Super Admin, error codes.
+
+## Changed during build
+
+- Roles are a fixed, predefined set (Hardik's call): no "New role", no Delete, no `/roles/new`; each role but
+  Super Admin has an Edit button (`roles.edit`). The name is plain text (Edit is the only way in). The auth
+  service enforces it (BE-022 note): no add / delete endpoints, no `roles.create` / `roles.delete` rights.
+- No user count column (asked during review).
+- Users and Roles sit under a parent menu "Roles & permissions" below Knowledge base; each child shows with its
+  view right, the parent only while one child is visible.
+- Grid columns come from `GET /api/permissions` (labels from the server), so a new right needs no UI change.
+- "All" is ticked only when the whole row is; no half-ticked state.
+- A non-numeric `/roles/:id` shows "not found" without calling the server.
 
 ## Definition of done
 

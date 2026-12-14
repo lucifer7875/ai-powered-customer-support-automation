@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, CircleCheck, LinkIcon } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, LinkIcon } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { PasswordField } from '~/shared/components/form-fields';
 import { Button } from '~/shared/components/ui/button';
@@ -15,6 +15,7 @@ import { matchesField, rules, showFirstError } from '~/shared/lib/validation';
 
 import { AuthHeading } from '../components/auth-heading';
 import { FormAlert } from '../components/form-alert';
+import { PasswordChanged } from '../components/password-changed';
 import { CONFIRM_MISMATCH, type ResetPasswordForm } from '../constants';
 
 export const handle: RouteHandle = { breadcrumb: 'Reset password' };
@@ -25,8 +26,6 @@ export function meta() {
 }
 
 const FIELD_ORDER = ['new_password', 'confirm_password'] as const;
-// Time to see the check mark before going to the login screen.
-const REDIRECT_DELAY_MS = 2500;
 
 function InvalidLink() {
   return (
@@ -42,37 +41,6 @@ function InvalidLink() {
       </div>
       <Button asChild className="w-full">
         <Link to="/forgot-password">Request a new link</Link>
-      </Button>
-    </div>
-  );
-}
-
-function Done() {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const timer = window.setTimeout(
-      () => navigate(APP.loginPath, { replace: true }),
-      REDIRECT_DELAY_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [navigate]);
-
-  return (
-    <div className="space-y-6 text-center">
-      <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground animate-pop">
-        <CircleCheck className="size-8" aria-hidden />
-      </span>
-      <div role="status" className="space-y-1.5">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">Password changed</h1>
-        <p className="text-sm text-muted-foreground">
-          You can now log in with your new password. Taking you to the login screen...
-        </p>
-      </div>
-      <Button asChild className="w-full">
-        <Link to={APP.loginPath} replace>
-          Go to login
-        </Link>
       </Button>
     </div>
   );
@@ -114,7 +82,7 @@ export default function ResetPassword() {
   }
 
   if (status === 'invalid') return <InvalidLink />;
-  if (status === 'done') return <Done />;
+  if (status === 'done') return <PasswordChanged />;
 
   return (
     <div className="space-y-6">

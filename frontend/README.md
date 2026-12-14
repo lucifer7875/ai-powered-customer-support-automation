@@ -63,18 +63,21 @@ react-router-vite-library/
 │   │   ├── _admin._index.tsx   # "/" → redirect to APP.homePath (/dashboard)
 │   │   ├── _admin.tickets._index.tsx · _admin.tickets.new.tsx · _admin.tickets.$id.tsx
 │   │   ├── _admin.kb.tsx · _admin.dashboard.tsx · _admin.account.password.tsx
+│   │   ├── _admin.users.tsx · _admin.roles._index.tsx · _admin.roles.$id.tsx
 │   │   └── _auth.tsx · _auth.login.tsx · _auth.forgot-password.tsx · _auth.reset-password.tsx
 │   ├── modules/
 │   │   ├── auth/               # login, forgot / reset / change password, split-screen auth layout
 │   │   ├── tickets/            # ticket list, create form, detail (placeholders until FE-004 / FE-005)
 │   │   ├── kb/                 # knowledge base articles (placeholder until FE-008)
-│   │   └── dashboard/          # /dashboard: KPI cards, count bar charts, URL-bound range picker
+│   │   ├── dashboard/          # /dashboard: KPI cards, count bar charts, URL-bound range picker
+│   │   ├── users/              # /users: list with filters, add / edit sheet, delete
+│   │   └── roles/              # /roles: fixed roles, Edit opens the rights grid
 │   ├── shared/
 │   │   ├── components/ui/      # shadcn primitives (button, dialog, sheet, select, sidebar, chart, …)
 │   │   ├── components/         # app components (DataTable, EntitySheet, form fields, FileUpload, …)
 │   │   ├── constants/          # app.ts, nav.ts, route-handle.ts, status.ts, messages.ts, image-rules.ts
-│   │   ├── hooks/              # use-table-state, use-debounce, use-image-upload, use-mobile, use-reduced-motion
-│   │   ├── lib/                # api (client, refresh-and-retry), auth (session helpers), api-types, errors, format, validation, upload, image, utils
+│   │   ├── hooks/              # use-table-state, use-delete-confirm, use-auth, use-debounce, use-image-upload, use-mobile, use-reduced-motion
+│   │   ├── lib/                # api (client, refresh-and-retry), auth (session helpers), list-params, api-types, errors, format, validation, upload, image, utils
 │   │   └── test/               # MSW server + renderRoutes helper
 │   └── styles/app.css          # Tailwind v4 + theme tokens + motion
 ├── public/favicon.svg · public/logo.svg   # SupportDesk mark (Teal Harbor)
@@ -327,12 +330,19 @@ adds checks, cropping and progress. Purposes and their size / ratio rules live i
 `app/shared/constants/image-rules.ts`, and the size limit is `APP.uploadMaxSizeMb`; keep both in
 step with your server.
 
+### List params
+
+`useTableState` keeps list state in the URL as `page`, `pageSize`, `sort`, `dir`, `q` plus filters. The
+API expects `page`, `page_size`, `sort`, `order`, `q`, so a list loader converts them with
+`toListParams(searchParams, ['role_id', 'is_active'])` (`app/shared/lib/list-params.ts`); only the
+filters you name are sent. Delete with confirmation on a list: `useDeleteConfirm(pathOf, message)`
+(`app/shared/hooks/use-delete-confirm.ts`) with `ConfirmDialog`.
+
 ### Dashboard data
 
-`modules/dashboard/hooks/use-dashboard-stats.ts` is the single data source for the widgets. It
-returns `sampleDashboardStats(range)` today. Replace the body with a request to your stats endpoint
-that returns the same `DashboardStats` shape (`modules/dashboard/constants.ts`); the widgets stay
-as they are. The selected range is in the URL as `?range=&from=&to=`.
+The dashboard `clientLoader` (`modules/dashboard/pages/dashboard.tsx`) calls
+`GET /api/analytics/summary?from=&to=` for the range in the URL (`?range=&from=&to=`); the widgets
+only format the server's numbers.
 
 ## Themes, branding and providers
 
@@ -373,6 +383,5 @@ as they are. The selected range is in the URL as `?range=&from=&to=`.
 
 - **Dev proxy only.** `npm start` (vite preview) and a static host have no `/api` proxy; a
   production deploy needs a reverse proxy with the same path split.
-- **Users and roles screens** are not built yet (FE-017 / FE-018, Phase 6).
 - The dashboard route chunk is the largest (Recharts). If `npm run build` ever warns about a
   chunk over 500 kB, tune `build.rolldownOptions.output.codeSplitting` in `vite.config.ts`.

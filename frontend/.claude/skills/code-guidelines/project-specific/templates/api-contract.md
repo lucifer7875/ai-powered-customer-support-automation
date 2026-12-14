@@ -1,6 +1,7 @@
 # API contract (frontend view)
 
-Source of truth: `backend/requirement/requirement.md` §6 and Swagger at `http://localhost:8000/docs`.
+Source of truth: `backend/requirement/requirement.md` §6 and Swagger at `http://localhost:8000/docs` (tickets)
+and `http://localhost:8001/docs` (auth, users, roles).
 Contract changes start in the backend; update this file in the same change. Missing endpoint: stop and raise it.
 
 ## Base URL
@@ -13,22 +14,34 @@ Contract changes start in the backend; update this file in the same change. Miss
 
 ## Endpoints
 
-| Method             | Path                        | Used by                                             | Returns                         |
-| ------------------ | --------------------------- | --------------------------------------------------- | ------------------------------- |
-| POST               | `/api/tickets`              | FE-004 create form                                  | `TicketDetail` (201)            |
-| GET                | `/api/tickets`              | FE-004 list                                         | `Page<TicketListItem>`          |
-| GET                | `/api/tickets/{id}`         | FE-005 detail loader                                | `TicketDetail`                  |
-| GET                | `/api/tickets/{id}/status`  | FE-006 tracker ([live-updates.md](live-updates.md)) | `RunStatusResponse`             |
-| POST               | `/api/tickets/{id}/approve` | FE-007 (`{ body? }`)                                | `TicketDetail`                  |
-| POST               | `/api/tickets/{id}/reject`  | FE-007 (`{ reason }`)                               | `TicketDetail`                  |
-| POST               | `/api/tickets/{id}/resolve` | FE-007                                              | `TicketDetail`                  |
-| POST               | `/api/tickets/{id}/rerun`   | FE-010                                              | `TicketDetail`                  |
-| GET / POST         | `/api/kb/articles`          | FE-008                                              | `Page<KbArticle>` / `KbArticle` |
-| GET / PUT / DELETE | `/api/kb/articles/{id}`     | FE-008                                              | `KbArticle` / `KbArticle` / 204 |
-| GET                | `/api/analytics/summary`    | FE-009                                              | `AnalyticsSummary`              |
+| Method             | Path                             | Used by                                                                    | Returns                         |
+| ------------------ | -------------------------------- | -------------------------------------------------------------------------- | ------------------------------- |
+| POST               | `/api/tickets`                   | FE-004 create form                                                         | `TicketDetail` (201)            |
+| GET                | `/api/tickets`                   | FE-004 list                                                                | `Page<TicketListItem>`          |
+| GET                | `/api/tickets/{id}`              | FE-005 detail loader                                                       | `TicketDetail`                  |
+| GET                | `/api/tickets/{id}/status`       | FE-006 tracker ([live-updates.md](live-updates.md))                        | `RunStatusResponse`             |
+| POST               | `/api/tickets/{id}/approve`      | FE-007 (`{ body? }`)                                                       | `TicketDetail`                  |
+| POST               | `/api/tickets/{id}/reject`       | FE-007 (`{ reason }`)                                                      | `TicketDetail`                  |
+| POST               | `/api/tickets/{id}/resolve`      | FE-007                                                                     | `TicketDetail`                  |
+| POST               | `/api/tickets/{id}/rerun`        | FE-010                                                                     | `TicketDetail`                  |
+| GET / POST         | `/api/kb/articles`               | FE-008                                                                     | `Page<KbArticle>` / `KbArticle` |
+| GET / PUT / DELETE | `/api/kb/articles/{id}`          | FE-008                                                                     | `KbArticle` / `KbArticle` / 204 |
+| GET                | `/api/analytics/summary`         | FE-009                                                                     | `AnalyticsSummary`              |
+| GET / POST         | `/api/users`                     | FE-017 list / create                                                       | `Page<User>` / `User` (201)     |
+| PUT / DELETE       | `/api/users/{id}`                | FE-017 edit / delete                                                       | `User` / 204                    |
+| POST               | `/api/users/{id}/reset-password` | FE-017 Super Admin reset (`{ password }` or `{ generate_password: true }`) | 204                             |
+| GET                | `/api/roles`                     | FE-017 role picker, FE-018 list                                            | `Role[]`                        |
+| GET / PUT          | `/api/roles/{id}`                | FE-018 editor (roles are never added or deleted)                           | `Role` / `Role`                 |
+| GET                | `/api/permissions`               | FE-018 rights grid                                                         | `PermissionModule[]`            |
 
 List query params: `page`, `page_size` (max 100), `sort`, `order` (`asc` / `desc`), `q`, plus filters
-(`status`, `category`, `priority` for tickets; `category` for KB). They mirror the URL search params of the page.
+(`status`, `category`, `priority` for tickets; `category` for KB; `role_id`, `is_active` for users). The page URL
+uses `useTableState` names (`pageSize`, `dir`); `toListParams(searchParams, filters)` (`app/shared/lib/list-params.ts`)
+turns them into the API names in the loader.
+
+Passwords set by an admin: `POST /api/users` and the reset take a typed `password` or `generate_password: true`
+(exactly one). The user then has `must_change_password: true` in `/me` with empty `permissions`; the `_admin` loader
+sends them to `/set-password` until they change it.
 
 ## Enums (server values, labels in `app/shared/constants/status.ts`)
 
@@ -68,16 +81,19 @@ List query params: `page`, `page_size` (max 100), `sort`, `order` (`asc` / `desc
 Every error body: `{ code, message, field_errors, request_id }`. The API client turns it into
 `new ApiError(message, code, field_errors, request_id)` (`app/shared/lib/errors.ts`).
 
-| HTTP | `code`                                     | UI                                                                   |
-| ---- | ------------------------------------------ | -------------------------------------------------------------------- |
-| 422  | `VALIDATION_ERROR`                         | `applyFieldErrors` on the form, `FormAlert` for keys not on the form |
-| 404  | `NOT_FOUND`                                | `StatusScreen` / `errorMessages.notFound(thing)`                     |
-| 409  | `INVALID_STATUS_TRANSITION`                | `toastError`, then revalidate the ticket                             |
-| 409  | `DUPLICATE_TITLE`                          | error on the KB `title` field                                        |
-| 502  | `EMBEDDING_FAILED`                         | `toastError` on KB save                                              |
-| 500  | `INTERNAL_ERROR`                           | `toastError` (shows the request id)                                  |
-| any  | `HTTP_<status>`                            | `toastError`                                                         |
-| none | `NETWORK` (client side, from `parseError`) | `errorMessages.network` + retry                                      |
+| HTTP | `code`                                                    | UI                                                                   |
+| ---- | --------------------------------------------------------- | -------------------------------------------------------------------- |
+| 422  | `VALIDATION_ERROR`                                        | `applyFieldErrors` on the form, `FormAlert` for keys not on the form |
+| 404  | `NOT_FOUND`                                               | `StatusScreen` / `errorMessages.notFound(thing)`                     |
+| 409  | `INVALID_STATUS_TRANSITION`                               | `toastError`, then revalidate the ticket                             |
+| 409  | `DUPLICATE_TITLE`                                         | error on the KB `title` field                                        |
+| 502  | `EMBEDDING_FAILED`                                        | `toastError` on KB save                                              |
+| 409  | `DUPLICATE_EMAIL` / `DUPLICATE_ROLE_NAME`                 | error on the user `email` / role `name` field                        |
+| 409  | `LAST_SUPER_ADMIN`, `CANNOT_CHANGE_SELF`, `USER_INACTIVE` | `toastError` (users)                                                 |
+| 409  | `SYSTEM_ROLE_LOCKED`                                      | `toastError` (roles)                                                 |
+| 500  | `INTERNAL_ERROR`                                          | `toastError` (shows the request id)                                  |
+| any  | `HTTP_<status>`                                           | `toastError`                                                         |
+| none | `NETWORK` (client side, from `parseError`)                | `errorMessages.network` + retry                                      |
 
 - Branch on `code`, never on `message` text.
   ✅ `if (parseError(error).code === 'DUPLICATE_TITLE')` · ❌ `if (error.message.includes('already'))`

@@ -24,8 +24,8 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 2 | Frontend shell | FE-001, FE-003 | 5 | M1 | `feat/phase-2-frontend-shell` | #3 | Done |
 | 3 | Auth service | BE-018, BE-019, BE-020, BE-021, BE-022 | auth ext. | M1b (backend) | `feat/phase-3-auth-service` | #4 | Done |
 | 4 | Protect ticket service + analytics API | BE-023, BE-013 (moved from Phase 10) | auth ext. | M1b (backend) | `feat/phase-4-protect-tickets` | #4 | Done |
-| 5 | Theme + auth screens + dashboard | FE-014, FE-015, FE-016, FE-009 (moved from Phase 10) | auth ext. | M1b (UI) | `feat/phase-5-auth-ui` | - | Ready for review |
-| 6 | Users + roles UI | FE-017, FE-018 | auth ext. | M1b | `feat/phase-6-users-roles-ui` | - | Not started |
+| 5 | Theme + auth screens + dashboard | FE-014, FE-015, FE-016, FE-009 (moved from Phase 10) | auth ext. | M1b (UI) | `feat/phase-5-auth-ui` | #5 | Done |
+| 6 | Users + roles UI | FE-017, FE-018 | auth ext. | M1b | `feat/phase-6-users-roles-ui` | - | Ready for review |
 | 7 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-7-ai-agents` | - | Not started |
 | 8 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-8-pipeline-apis` | - | Not started |
 | 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | - | Not started |
@@ -33,9 +33,9 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Not started |
 | 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Not started |
 
-**Current phase:** Phase 5 ready for review on `feat/phase-5-auth-ui` (based on `2c2eaa0`, already in `main`;
-uncommitted, waiting for Hardik's OK to commit). Phase 6 (users + roles UI) waits for "go".
-Phases 0 to 4 are done (PR #1, #2, #3, #4; Phase 2 and the auth requirements were merged together in PR #3,
+**Current phase:** Phase 6 ready for review on `feat/phase-6-users-roles-ui` (based on Phase 5 `1821a6d`, already in
+`main`; uncommitted, waiting for Hardik's OK to commit). Phase 7 (AI agents) waits for "go" and the LLM provider pick.
+Phases 0 to 5 are done (PR #1, #2, #3, #4, #5; Phase 2 and the auth requirements were merged together in PR #3,
 Phases 3 and 4 together in PR #4 because the Phase 4 branch was stacked on the Phase 3 commit).
 
 **Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
@@ -63,6 +63,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | Session tokens | JWT RS256 access token (15 min) + rotating refresh token (7 days), both httpOnly cookies; ticket service verifies with the public key | 2026-12-14 |
 | Browser to services | One origin through the Vite dev proxy (`/api/auth`, `/api/users`, `/api/roles`, `/api/permissions` -> auth, rest -> tickets) | 2026-12-14 |
 | Reset email | SMTP; Mailpit catches emails locally (UI on 8025) | 2026-12-14 |
+| Real email | Gmail SMTP (port 465, SSL) from the git-ignored root `.env`; Mailpit stays the default when `SMTP_*` is unset | 2026-12-14 |
+| Admin-set passwords | Add user / Super Admin reset: typed or auto-generated, emailed; user has no rights until they choose their own at `/set-password`, then logs in again; welcome email after the first change | 2026-12-14 |
 | Rights | Predefined modules x rights (tickets, kb, dashboard, users, roles); roles editable; Super Admin system role has every right | 2026-12-14 |
 | Default roles | Super Admin, Support Manager, Support Agent, Viewer (see backend requirement.md §4) | 2026-12-14 |
 | Password policy | 8-15 characters, 1 uppercase, 1 lowercase, 1 number, 1 special; live checklist on reset / change / user create | 2026-12-14 |
@@ -70,6 +72,9 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | Brand pick | "Teal Harbor" (brand `#0F766E`, slate neutrals); logo = mark + "SupportDesk" wordmark | 2026-12-14 |
 | Page rights in the UI | Each route declares `handle.permission`; the `_admin` layout shows "No access" without it; nav items and buttons hidden by right (UX only, the services enforce) | 2026-12-14 |
 | Phase order | Auth phases (3-6) before the AI phases (7-12) | 2026-12-14 |
+| Roles are fixed | The roles are a predefined set: only edited (name, description, rights), never added or deleted; `roles.create` / `roles.delete` removed; no user count on the list; the name is plain text and Edit opens the editor | 2026-12-14 |
+| Admin menu | Users and Roles under one parent menu "Roles & permissions" below Knowledge base | 2026-12-14 |
+| Role list for user admins | `GET /api/roles` also passes with `users.view` / `users.create` / `users.edit` so the user form always has its role picker; opening or changing a role stays `roles.*` | 2026-12-14 |
 | Landing page | After login the app opens `/dashboard` (KPI cards + charts on real numbers from `GET /api/analytics/summary`); logged out -> `/login` | 2026-12-14 |
 | Analytics API timing | BE-013 built in Phase 4 (before the AI pipeline) so the dashboard uses real data from Phase 5; numbers stay near zero until Phases 7-8 create runs and replies | 2026-12-14 |
 | Login status codes | 401 `UNAUTHENTICATED` without a valid login (the UI refreshes the session or goes to login), 403 `FORBIDDEN` without the right; 400 / 422 only for bad input | 2026-12-14 |
@@ -199,7 +204,7 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 - [ ] a Viewer can list and open tickets and read the summary, but gets 403 on create and delete
 - [ ] `GET /api/analytics/summary` returns every enum key and zeros on an empty DB
 
-## Phase 5: Theme + auth screens
+## Phase 5: Theme + auth screens (Done)
 
 **Tickets:** FE-014, FE-015, FE-016, FE-009 (moved here from Phase 10)
 
@@ -228,12 +233,18 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 
 **Build**
 - FE-017: `/users` list (search, role, active, paging in URL), `EntitySheet` create / edit, delete confirm.
-- FE-018: `/roles` list, role editor with the modules x rights grid, Super Admin read-only.
+- FE-018: `/roles` list (fixed roles, Edit only), role editor with the modules x rights grid, Super Admin read-only;
+  Users and Roles under the "Roles & permissions" menu below Knowledge base.
+- Review add-on: generated or typed first password, login-details email, forced change at first login
+  (`/set-password`), welcome email, Super Admin password reset with email, branded HTML emails, Gmail SMTP.
 
 **Hardik checks**
 - [ ] create a user with a role, log in as them, see only what the role allows
 - [ ] change a role's rights; the user sees the change within 15 minutes (or after logging in again)
-- [ ] error cases: duplicate email, last Super Admin, role in use, Super Admin locked
+- [ ] error cases: duplicate email, last Super Admin, Super Admin locked; roles can only be edited (no add / delete)
+- [ ] add a user with "Generate a password": the email arrives with the login details; the first login goes to
+      `/set-password`; after saving, log in with the new password and the welcome email arrives
+- [ ] as Super Admin, reset a user's password: the new one is emailed and their old sessions end
 
 ## Phase 7: AI agents
 
@@ -390,3 +401,10 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | 2026-12-14 | 5 | "go" received; branch `feat/phase-5-auth-ui` created from `2c2eaa0` (stacked); 2 colour options shown on a design canvas, Hardik picked "Teal Harbor" with mark + wordmark |
 | 2026-12-14 | 5 | Built: Teal Harbor tokens + logo, login / forgot / reset / change password with animations, Vite proxy, session guard with refresh-and-retry, rights on nav / pages / buttons, user menu, dashboard on the real analytics API; 125 tests, lint, typecheck, build clean; verified through the proxy in Docker with real Super Admin and Viewer logins |
 | 2026-12-14 | 5 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
+| 2026-12-14 | 5 | Hardik committed Phase 5 (`1821a6d`) |
+| 2026-12-14 | 5 | Merged to `main` in PR #5 (`a2ff46a`) |
+| 2026-12-14 | 6 | "go" received; branch `feat/phase-6-users-roles-ui` created from `1821a6d` (stacked); Hardik chose: role list readable with `users.*` (small auth-service change) |
+| 2026-12-14 | 6 | Built: `/users` (filters, sort, paging in the URL, add / edit sheet with role picker and password checklist, delete), `/roles` list + editor with the rights grid, Super Admin read-only, nav by right, `toListParams` + `useDeleteConfirm` helpers; auth-service `require_any_permission`; 147 frontend tests, 97 auth-service tests, lint, typecheck, build clean |
+| 2026-12-14 | 6 | Review feedback: rights grid alignment fixed; roles are a fixed set (no add / delete in UI and API, `roles.create` / `roles.delete` removed, seed deletes removed rights); Edit button instead of name link; no user count; "Roles & permissions" parent menu below Knowledge base; 150 frontend and 97 auth-service tests pass |
+| 2026-12-14 | 6 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
+| 2026-12-14 | 6 | Review add-on: generated / typed first password with login email, `must_change_password` (migration `b7c41e2f9a10`, no rights until changed), `/set-password` screen, welcome email, Super Admin reset (`POST /api/users/{id}/reset-password`), HTML email templates with copyright, SMTP SSL for Gmail; 116 auth-service and 162 frontend tests pass |

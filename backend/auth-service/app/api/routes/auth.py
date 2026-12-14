@@ -18,8 +18,8 @@ from app.schemas.auth import (
 from app.schemas.common import ErrorResponse
 from app.schemas.role import RoleBrief
 from app.services import auth_service, password_service
-from app.services.access import permission_keys_for
-from app.services.email_service import send_reset_email
+from app.services.access import user_permission_keys
+from app.services.email_service import send_reset_email, send_welcome_email
 
 router = APIRouter()
 
@@ -34,7 +34,8 @@ def _me(user: User) -> MeResponse:
         name=user.name,
         email=user.email,
         role=RoleBrief.model_validate(user.role),
-        permissions=permission_keys_for(user.role),
+        permissions=user_permission_keys(user),
+        must_change_password=user.must_change_password,
     )
 
 
@@ -80,11 +81,14 @@ def change_password(
     data: ChangePasswordRequest,
     db: DbSession,
     user: CurrentUser,
+    background_tasks: BackgroundTasks,
     refresh_token: RefreshCookie = None,
 ) -> None:
-    password_service.change_password(
+    first_change = password_service.change_password(
         db, user, data.current_password, data.new_password, refresh_token
     )
+    if first_change:
+        background_tasks.add_task(send_welcome_email, user.email, user.name)
 
 
 @router.post(

@@ -1,6 +1,10 @@
 import pytest
 
-from app.core.password_policy import password_policy_message, password_problems
+from app.core.password_policy import (
+    generate_password,
+    password_policy_message,
+    password_problems,
+)
 
 
 @pytest.mark.parametrize(
@@ -36,3 +40,12 @@ def test_policy_message_lists_every_problem():
     assert password_policy_message(["a number", "a special character"]) == (
         "Password needs a number, a special character"
     )
+
+
+def test_generated_passwords_always_pass_the_policy():
+    passwords = {generate_password() for _ in range(200)}
+
+    assert all(password_problems(password) == [] for password in passwords)
+    assert all(len(password) == 12 for password in passwords)
+    # Random, not a fixed value.
+    assert len(passwords) == 200
