@@ -15,7 +15,7 @@ flowchart LR
         db[(PostgreSQL 17<br/>+ pgvector)]
     end
 
-    llm{{LLM provider<br/>decided in Phase 3}}
+    llm{{LLM provider<br/>decided in BE-005}}
     voyage{{Voyage AI<br/>voyage-3.5-lite}}
 
     agent --> fe
@@ -144,5 +144,5 @@ Every table also has `created_at` and `updated_at` (UTC). Enum values are stored
 ## Sample data
 
 `backend/data/sample_tickets.json`: 20 labelled tickets (expected category, priority, sentiment) used to measure
-classification accuracy (target >= 80%, Phase 7). Tickets with `"ambiguous": true` are deliberately unclear and
+classification accuracy (target >= 80%, BE-015). Tickets with `"ambiguous": true` are deliberately unclear and
 are expected to be escalated for low confidence.

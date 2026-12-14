@@ -88,7 +88,7 @@ class TicketOut(TicketListItemOut):
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
     @updated 2026-12-14
-    @description List fields plus body and AI classification (run, reply, sources come in Phase 4).
+    @description List fields plus body and AI classification (run, reply, sources come in BE-009).
     """
 
     body: str

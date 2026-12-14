@@ -75,7 +75,7 @@ export interface TicketListItem {
 
 /**
  * `GET /api/tickets/{id}` and `POST /api/tickets` (201). Latest run, reply and KB sources are added
- * to this shape with BE-009 (Phase 4).
+ * to this shape with BE-009.
  */
 export interface TicketDetail extends TicketListItem {
   body: string;

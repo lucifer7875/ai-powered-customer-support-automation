@@ -93,7 +93,7 @@ Every action above maps to an endpoint in `backend/requirement/requirement.md` Â
 get, delete. Points to settle with the backend before the screens that need them:
 
 1. `GET /api/tickets/{id}` keeps classification as flat fields (`category`, `priority`, `sentiment`, `confidence`,
-   `classification_reasoning`), not a nested `classification` object as BE-009 words it. Phase 4 adds
+   `classification_reasoning`), not a nested `classification` object as BE-009 words it. BE-009 adds
    `latest_run`, `reply` and `sources` next to them.
 2. A KB article deleted after a draft cited it: BE-012 keeps the id in the reply, so `sources` must still return
    it (for example `title: null`) and the UI shows "Deleted article". Confirm in BE-009.

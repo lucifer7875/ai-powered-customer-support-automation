@@ -44,7 +44,7 @@ def create_ticket(db: Session, data: TicketCreate) -> Ticket:
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
     @updated 2026-12-14
-    @description Stores the customer's ticket; the AI run is started here from Phase 4 (BE-009).
+    @description Stores the customer's ticket; the AI run is started here from BE-009.
     """
     ticket = Ticket(**data.model_dump())
     db.add(ticket)
