@@ -16,12 +16,12 @@ if [ -z "$from" ] || git diff --name-only "$from" HEAD | grep -q '^frontend/'; t
   npm audit --audit-level=high
   cd ..
 fi
-if [ -x backend/.venv/bin/pre-commit ]; then
+if [ -x backend/ticket-service/.venv/bin/pre-commit ]; then
   if [ -n "$from" ]; then
-    backend/.venv/bin/pre-commit run --hook-stage pre-push --from-ref "$from" --to-ref HEAD
+    backend/ticket-service/.venv/bin/pre-commit run --hook-stage pre-push --from-ref "$from" --to-ref HEAD
   else
-    backend/.venv/bin/pre-commit run --hook-stage pre-push --all-files
+    backend/ticket-service/.venv/bin/pre-commit run --hook-stage pre-push --all-files
   fi
 else
-  echo "husky: backend/.venv/bin/pre-commit not found, backend checks skipped"
+  echo "husky: backend/ticket-service/.venv/bin/pre-commit not found, backend checks skipped"
 fi

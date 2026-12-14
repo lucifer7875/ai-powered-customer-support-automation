@@ -43,8 +43,8 @@ rejects the draft. The backend owns:
 
 | Service | Folder | Port | Owns |
 | --- | --- | --- | --- |
-| Ticket service | `backend/` | 8000 | tickets, KB, AI runs, replies, analytics, CrewAI (`support_automation` database) |
-| Auth service | `auth-service/` | 8001 | users, roles, permissions, sessions, password flows (`auth_db` database) |
+| Ticket service | `backend/ticket-service/` | 8000 | tickets, KB, AI runs, replies, analytics, CrewAI (`support_automation` database) |
+| Auth service | `backend/auth-service/` | 8001 | users, roles, permissions, sessions, password flows (`auth_db` database) |
 
 - The auth service signs access tokens (JWT RS256) with its private key; the ticket service verifies them with
   the public key and checks the permission keys in the token. The services share no tables.
@@ -156,7 +156,7 @@ Base path `/api`. Errors always return `{ "code": str, "message": str, "field_er
 Every ticket service endpoint except `/health` needs a valid token and the right in BE-023's table (401
 `UNAUTHENTICATED`, 403 `FORBIDDEN`).
 
-**Auth service (`auth-service/`, same error body)**
+**Auth service (`backend/auth-service/`, same error body)**
 
 | Method | Path | Purpose | Ticket |
 | --- | --- | --- | --- |
@@ -187,10 +187,11 @@ Every ticket service endpoint except `/health` needs a valid token and the right
 | `CORS_ORIGINS` | Vite dev server origin(s) |
 | `JWT_PUBLIC_KEY_PATH` | Public key to verify access tokens (ticket service, BE-023) |
 
-Auth service (`auth-service/.env`, BE-018): `DATABASE_URL`, `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH`,
+Auth service (`backend/auth-service/.env`, BE-018): `DATABASE_URL`, `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH`,
 `ACCESS_TOKEN_MINUTES` (15), `REFRESH_TOKEN_DAYS` (7), `RESET_TOKEN_MINUTES` (30), `SUPERADMIN_NAME`,
 `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`,
-`FRONTEND_URL`, `COOKIE_SECURE`. Key files live in the git-ignored `secrets/` folder.
+`FRONTEND_URL`, `COOKIE_SECURE`, `JWT_AUTO_GENERATE_KEYS`. The key pair is created on first start (Docker: named
+volume `jwt_keys`; outside Docker: the git-ignored `secrets/` folder).
 
 ## 8. Scope
 
@@ -254,11 +255,11 @@ Each ticket has its own file in [template/](template/). Blank ticket format: [te
 | [BE-016](template/BE-016-documentation-seed-docker.md) | README, seed script, final Docker build | 19 | 11-Jan-2027 | Week 4 | Medium | 5 | BE-015 | Not Started |
 | [BE-017](template/BE-017-buffer-final-demo.md) | Buffer + final demo (backend) | 20 | 12-Jan-2027 | Week 4 | High | 4 | BE-016 | Not Started |
 | | **Total (POC plan)** | | | | | **101** | | |
-| [BE-018](template/BE-018-auth-service-skeleton-docker.md) | Auth service skeleton, database and Docker | - | - | Auth ext. | High | 5 | BE-002, BE-003 | Not Started |
-| [BE-019](template/BE-019-users-roles-permissions-model.md) | Users, roles and predefined permissions: model and seed | - | - | Auth ext. | High | 5 | BE-018 | Not Started |
-| [BE-020](template/BE-020-login-session-tokens.md) | Login, session tokens, logout and current user | - | - | Auth ext. | High | 5 | BE-019 | Not Started |
-| [BE-021](template/BE-021-password-flows.md) | Password policy, change, forgot and reset password | - | - | Auth ext. | High | 4 | BE-020 | Not Started |
-| [BE-022](template/BE-022-users-roles-api.md) | Users and roles management API | - | - | Auth ext. | High | 5 | BE-019, BE-020 | Not Started |
+| [BE-018](template/BE-018-auth-service-skeleton-docker.md) | Auth service skeleton, database and Docker | - | - | Auth ext. | High | 5 | BE-002, BE-003 | Done |
+| [BE-019](template/BE-019-users-roles-permissions-model.md) | Users, roles and predefined permissions: model and seed | - | - | Auth ext. | High | 5 | BE-018 | Done |
+| [BE-020](template/BE-020-login-session-tokens.md) | Login, session tokens, logout and current user | - | - | Auth ext. | High | 5 | BE-019 | Done |
+| [BE-021](template/BE-021-password-flows.md) | Password policy, change, forgot and reset password | - | - | Auth ext. | High | 4 | BE-020 | Done |
+| [BE-022](template/BE-022-users-roles-api.md) | Users and roles management API | - | - | Auth ext. | High | 5 | BE-019, BE-020 | Done |
 | [BE-023](template/BE-023-protect-ticket-service.md) | Protect the ticket service with tokens and permissions | - | - | Auth ext. | High | 3 | BE-020 | Not Started |
 | | **Total (auth extension)** | | | | | **27** | | |
 

@@ -71,9 +71,9 @@ curl -X DELETE localhost:8000/api/tickets/1
 ```
 
 ## Configuration
-No ticket-specific env vars. Uses `DATABASE_URL`; page size limits live in `app/utils/pagination.py`.
+No ticket-specific env vars. Uses `DATABASE_URL`; page size limits live in `ticket-service/app/utils/pagination.py`.
 
-## Files
+## Files (in `backend/ticket-service/`)
 - `app/api/routes/tickets.py`: endpoints
 - `app/services/ticket_service.py`: create, list, get, delete; sort allowlist and ranks
 - `app/schemas/ticket.py`: `TicketCreate`, `TicketListQuery`, `TicketSort`, `TicketListItemOut`, `TicketOut`

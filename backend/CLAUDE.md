@@ -2,7 +2,8 @@
 
 ## Project
 - `support-automation-backend`: FastAPI backend for the AI customer support ticket automation POC (CrewAI agents classify tickets, search the KB, draft replies; humans approve).
-- Backend only. Git root is the parent folder (shared with `frontend/`). Requirements: `requirement/requirement.md`, tickets `requirement/template/BE-0xx-*.md`.
+- Backend only, two FastAPI microservices: `ticket-service/` (tickets, KB, CrewAI; port 8000) and `auth-service/` (login, users, roles; port 8001, own rules in `auth-service/CLAUDE.md`). Both follow this file. Git root is the parent folder (shared with `frontend/`). Requirements: `requirement/requirement.md`, tickets `requirement/template/BE-0xx-*.md`. Overview: `README.md`.
+- Shared at this level: `.claude/` toolkit, `docs/`, `requirement/`, `.secrets.baseline`. Each service has its own `app/`, `alembic/`, `tests/`, `pyproject.toml`, `Dockerfile` and `.venv`.
 
 ## Tech stack
 | Area | Value |
@@ -19,20 +20,20 @@
 - Team: `1-2 years` → **Junior**.
 - simple, explicit code · small single-purpose functions · no clever one-liners, metaprogramming or patterns the project does not already use · a short "why" comment on non-obvious lines · explain each change step by step
 
-## Commands (from `backend/`, after `source .venv/bin/activate`)
+## Commands (from the service folder, `backend/ticket-service/` or `backend/auth-service/`, after `source .venv/bin/activate`)
 | Purpose | Command |
 | --- | --- |
-| Install | `python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]" && .venv/bin/pre-commit install` |
-| Dev server | `uvicorn app.main:app --reload` (http://localhost:8000/docs) |
+| Install | `python3.12 -m venv .venv && .venv/bin/pip install -e ".[dev]"` (the ticket-service venv also holds `pre-commit`, used by Husky) |
+| Dev server | `uvicorn app.main:app --reload` (ticket, :8000) · `uvicorn app.main:app --reload --port 8001` (auth) |
 | Lint / fix | `ruff check .` · `ruff check --fix .` |
 | Format | `ruff format .` |
 | Type-check | `pyright` |
 | Test | `pytest` |
 | Audit | `pip-audit --skip-editable` |
 | Migrations | `alembic revision --autogenerate -m "<what>"` · `alembic upgrade head` · `alembic downgrade -1` |
-| Docker | `docker build -t support-backend .` |
+| Docker | from the repo root: `docker compose up --build` |
 
-## Folder map
+## Folder map (inside each service)
 - `app/main.py` app factory · `app/core/` settings, exceptions, error handlers, middleware, logging · `app/db/` Base + session
 - `app/api/routes/<feature>.py` routers (include in `app/api/router.py`) · `app/api/deps.py` `DbSession`, `Pagination`
 - `app/models/` · `app/schemas/` · `app/services/<feature>_service.py` · `app/agents/` · `app/utils/` shared helpers

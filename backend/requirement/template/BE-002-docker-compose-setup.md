@@ -28,7 +28,7 @@ One command (`docker compose up`) starts frontend, backend and database.
 ## Requirements
 
 1. Repo structure: `frontend/`, `backend/`, `docker-compose.yml` at the root.
-2. `backend/Dockerfile` (Python 3.12 slim, non-root user, `uvicorn` entrypoint, dev reload via volume).
+2. `backend/Dockerfile` (now `backend/ticket-service/Dockerfile`) (Python 3.12 slim, non-root user, `uvicorn` entrypoint, dev reload via volume).
 3. `postgres` service using `pgvector/pgvector` image with a named volume for data and a healthcheck.
 4. `backend` waits for a healthy `postgres` (`depends_on: condition: service_healthy`).
 5. `frontend` service wired in by FE-002.

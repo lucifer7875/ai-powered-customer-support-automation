@@ -21,8 +21,8 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | Project setup | BE-003 + starter, toolkits, requirements | - | - | `chore/project-setup` | #1 | Done |
 | 1 | Foundation | BE-001, BE-002, FE-002, BE-004 | 1-4 | M1 (backend) | `feat/phase-1-foundation` | #2 | Done |
-| 2 | Frontend shell | FE-001, FE-003 | 5 | M1 | `feat/phase-2-frontend-shell` | - | Ready for review |
-| 3 | Auth service | BE-018, BE-019, BE-020, BE-021, BE-022 | auth ext. | M1b (backend) | `feat/phase-3-auth-service` | - | Not started |
+| 2 | Frontend shell | FE-001, FE-003 | 5 | M1 | `feat/phase-2-frontend-shell` | #3 | Done |
+| 3 | Auth service | BE-018, BE-019, BE-020, BE-021, BE-022 | auth ext. | M1b (backend) | `feat/phase-3-auth-service` | - | Ready for review |
 | 4 | Protect ticket service | BE-023 | auth ext. | M1b (backend) | `feat/phase-4-protect-tickets` | - | Not started |
 | 5 | Theme + auth screens | FE-014, FE-015, FE-016 | auth ext. | M1b (UI) | `feat/phase-5-auth-ui` | - | Not started |
 | 6 | Users + roles UI | FE-017, FE-018 | auth ext. | M1b | `feat/phase-6-users-roles-ui` | - | Not started |
@@ -33,8 +33,8 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Not started |
 | 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Not started |
 
-**Current phase:** Phase 2 (ready for review: committed by Hardik as `a6f6055`, PR to `main` pending).
-Phase 1 is merged (PR #2). Next: Phase 3 (auth service), waiting for "go" after Phase 2 merges.
+**Current phase:** Phase 3 ready for review on `feat/phase-3-auth-service` (uncommitted, waiting for Hardik's OK to commit).
+Phases 0, 1 and 2 are done (PR #1, #2, #3; Phase 2 and the auth requirements were merged together in PR #3).
 
 **Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
 users, editable roles over predefined rights, Super Admin, theme + logo, animated auth screens). The AI phases moved
@@ -56,15 +56,16 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | Postgres image | `pgvector/pgvector:pg17`, published on `127.0.0.1:5433` (5432 is taken by a local Postgres) | 2026-12-14 |
 | Embedding size | `EMBEDDING_DIM = 1024` is a code constant in `app/models/kb_article.py`, not an env var (changing it needs a migration) | 2026-12-14 |
 | Build order | Backend API for a screen is always built before the screen (no invented endpoints) | 2026-12-14 |
-| Services | Two FastAPI microservices: `backend/` = ticket + CrewAI service (8000), new `auth-service/` (8001) with its own `auth_db` | 2026-12-14 (default) |
-| Session tokens | JWT RS256 access token (15 min) + rotating refresh token (7 days), both httpOnly cookies; ticket service verifies with the public key | 2026-12-14 (default) |
-| Browser to services | One origin through the Vite dev proxy (`/api/auth`, `/api/users`, `/api/roles`, `/api/permissions` -> auth, rest -> tickets) | 2026-12-14 (default) |
-| Reset email | SMTP; Mailpit catches emails locally (UI on 8025) | 2026-12-14 (default) |
+| Services | Two FastAPI microservices: `backend/ticket-service/` = ticket + CrewAI service (8000), `backend/auth-service/` (8001) with its own `auth_db` | 2026-12-14 |
+| Backend layout | Microservice folders inside `backend/` (like the Darvin backend): shared `CLAUDE.md`, `.claude/`, `requirement/`, `docs/` at `backend/`; same inner `app/` layout per service; one root `docker-compose.yml` | 2026-12-14 |
+| Session tokens | JWT RS256 access token (15 min) + rotating refresh token (7 days), both httpOnly cookies; ticket service verifies with the public key | 2026-12-14 |
+| Browser to services | One origin through the Vite dev proxy (`/api/auth`, `/api/users`, `/api/roles`, `/api/permissions` -> auth, rest -> tickets) | 2026-12-14 |
+| Reset email | SMTP; Mailpit catches emails locally (UI on 8025) | 2026-12-14 |
 | Rights | Predefined modules x rights (tickets, kb, dashboard, users, roles); roles editable; Super Admin system role has every right | 2026-12-14 |
-| Default roles | Super Admin, Support Manager, Support Agent, Viewer (see backend requirement.md §4) | 2026-12-14 (default) |
+| Default roles | Super Admin, Support Manager, Support Agent, Viewer (see backend requirement.md §4) | 2026-12-14 |
 | Password policy | 8-15 characters, 1 uppercase, 1 lowercase, 1 number, 1 special; live checklist on reset / change / user create | 2026-12-14 |
-| Brand | Name "SupportDesk"; Claude shows 2 colour options in FE-014, Hardik picks one | 2026-12-14 (default) |
-| Phase order | Auth phases (3-6) before the AI phases (7-12) | 2026-12-14 (default) |
+| Brand | Name "SupportDesk"; Claude shows 2 colour options in FE-014, Hardik picks one | 2026-12-14 |
+| Phase order | Auth phases (3-6) before the AI phases (7-12) | 2026-12-14 |
 | Commits and pushes | Claude never commits or pushes until Hardik says so, and asks before any push. Claude leaves the work uncommitted with suggested commit messages and a PR description | 2026-12-14 |
 
 ---
@@ -77,8 +78,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
    - simple junior-level code, security checklist, `ponytail` for scope;
    - never `--no-verify`, never bypass hooks.
 3. **Checks** (all must pass):
-   - Backend: `cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/pyright && .venv/bin/pytest`
-   - Auth service (from Phase 3): `cd auth-service && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/pyright && .venv/bin/pytest`
+   - Ticket service: `cd backend/ticket-service && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/pyright && .venv/bin/pytest`
+   - Auth service (from Phase 3): `cd backend/auth-service && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/pyright && .venv/bin/pytest`
    - Frontend: `cd frontend && npm run lint && npm run typecheck && npm test`
    - Stack: `docker compose up -d`, `docker compose ps` healthy, `curl localhost:8000/health`, open `http://localhost:5173`
 4. **Hand-over**: work is left **uncommitted**; Claude gives Conventional Commit messages and a PR description
@@ -100,7 +101,7 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 - UI/UX Pro Max skill, PRJ-1 to PRJ-3, `api-contract.md`, `live-updates.md` (frontend project-specific).
 - Merged as PR #1.
 
-## Phase 1: Foundation
+## Phase 1: Foundation (Done)
 
 **Tickets:** BE-001, BE-002, FE-002, BE-004
 
@@ -126,7 +127,7 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
   (`docker compose exec postgres psql -U postgres -d support_automation -c "\dx" -c "\dt"`)
 - [ ] deleting a ticket also deletes its runs, steps and replies (covered by tests)
 
-## Phase 2: Frontend shell
+## Phase 2: Frontend shell (Done)
 
 **Tickets:** FE-001, FE-003
 
@@ -152,12 +153,12 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 
 **Tickets:** BE-018, BE-019, BE-020, BE-021, BE-022
 
-**Kick-off check:** confirm the "(default)" decisions above (services, tokens, proxy, Mailpit, roles, order).
+**Kick-off check:** the auth decisions above were confirmed by Hardik's "go" on 2026-12-14.
 
 **Build**
-- BE-018: `auth-service/` with the `backend/` boilerplate; `auth_db` created by a Postgres init script; Compose
-  services `auth-service` (8001) and `mailpit` (8025); `scripts/generate-jwt-keys.sh` -> git-ignored `secrets/`;
-  hooks cover `auth-service/`.
+- BE-018: `backend/auth-service/` with the ticket-service boilerplate; `auth_db` created by a Postgres init script; Compose
+  services `auth-service` (8001) and `mailpit` (8025); RS256 key pair auto-created on first start into the named
+  volume `jwt_keys` (replaces `scripts/generate-jwt-keys.sh`, see BE-018); hooks cover `backend/auth-service/`.
 - BE-019: models `User`, `Role`, `Permission`, `role_permissions`, `RefreshToken`, `PasswordResetToken`;
   `app/core/permissions.py` (fixed modules x rights); idempotent seed (permissions, Super Admin role, default
   roles, first Super Admin user from `.env`).
@@ -167,7 +168,7 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 - BE-022: users CRUD, roles CRUD, `GET /api/permissions`; last-Super-Admin and system-role protections.
 
 **Hardik checks**
-- [ ] `docker compose up`: postgres, backend, auth-service, frontend, mailpit all healthy
+- [ ] `docker compose up`: postgres, ticket-service, auth-service, frontend, mailpit all healthy
 - [ ] Swagger `http://localhost:8001/docs`: log in as the seeded Super Admin, `me` shows every permission
 - [ ] 5 wrong passwords lock the account; forgot password email arrives in Mailpit; the link works once
 - [ ] passwords breaking any rule (8-15, upper, lower, number, special) are rejected
@@ -179,7 +180,7 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 **Tickets:** BE-023
 
 **Build**
-- `backend/app/core/auth.py` (verify the cookie token with the public key), `require_permission` dependency,
+- `backend/ticket-service/app/core/auth.py` (verify the cookie token with the public key), `require_permission` dependency,
   rights on every ticket endpoint per BE-023's table; test key pair fixture; 401 / 403 tests.
 
 **Hardik checks**
@@ -223,12 +224,12 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 
 **Tickets:** BE-005, BE-006, BE-007, BE-008
 
-**Kick-off decision:** LLM provider + model. Hardik puts the keys in `backend/.env` (Claude never reads `.env`).
+**Kick-off decision:** LLM provider + model. Hardik puts the keys in `backend/ticket-service/.env` (Claude never reads `.env`).
 
 **Build**
 - Settings + `.env.example` + README: `LLM_MODEL`, LLM key, `VOYAGE_API_KEY`, `EMBEDDING_MODEL`, `EMBEDDING_DIM`,
   `CONFIDENCE_THRESHOLD`, `KB_TOP_K`, `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`.
-- BE-006: `app/services/embeddings.py` (Voyage), `backend/data/kb_articles.json` (20-30 FAQ),
+- BE-006: `app/services/embeddings.py` (Voyage), `backend/ticket-service/data/kb_articles.json` (20-30 FAQ),
   `python -m app.scripts.seed_kb` (idempotent), `search_kb()` (cosine), CrewAI `KBSearchTool`, `POST /api/kb/search`.
 - BE-005 / BE-007: agents + tasks in `app/agents/config/{agents,tasks}.yaml`; Pydantic outputs
   `ClassificationResult`, `KBSearchResult`, `DraftReply`; cited ids must be a subset of searched ids.
@@ -362,3 +363,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | 2026-12-14 | 1 | Merged as PR #2 |
 | 2026-12-14 | 2 | Hardik committed Phase 2 (`a6f6055`); PR to `main` pending |
 | 2026-12-14 | - | Scope change: auth extension (BE-018 to BE-023, FE-014 to FE-018) added as phases 3-6; AI phases renumbered to 7-12; requirements updated on branch `docs/auth-requirements` |
+| 2026-12-14 | 2 | Merged to `main` in PR #3 (together with the auth requirements) |
+| 2026-12-14 | 3 | "go" received; auth decisions confirmed; branch `feat/phase-3-auth-service` created from `main` |
+| 2026-12-14 | 3 | Built: `auth-service/` (login + lockout, refresh rotation + reuse detection, logout, me, change / forgot / reset password, users + roles CRUD, permissions grid, idempotent seed), first `auth_db` migration, Compose `postgres-init` + `auth-service` + `mailpit`, hooks for `auth-service/`; 96 tests, ruff, pyright, pip-audit clean; migration + full flow verified in Docker |
+| 2026-12-14 | 3 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
+| 2026-12-14 | 3 | Restructure asked by Hardik: `backend/` now holds both microservices, `backend/ticket-service/` (moved with `git mv`) and `backend/auth-service/`; Compose, hooks, Husky, docs and tickets updated; venvs rebuilt; both test suites, hooks and Docker re-verified |

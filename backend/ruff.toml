@@ -1,0 +1,18 @@
+# Ruff settings for Python files in backend/ outside a service (e.g. .claude/scripts/).
+# Each service has its own [tool.ruff] in pyproject.toml with the same values; keep them in sync.
+line-length = 100
+target-version = "py312"
+# Lint and format Python only (Ruff would otherwise also reformat Markdown docs)
+extend-exclude = ["*.md"]
+
+[lint]
+# E/F: errors, I: import order, B: common bugs, UP: modern syntax, C901 + PLR09xx: size limits
+select = ["E", "F", "I", "B", "UP", "C901", "PLR0912", "PLR0913", "PLR0915"]
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.pylint]
+max-branches = 12
+max-args = 6
+max-statements = 50

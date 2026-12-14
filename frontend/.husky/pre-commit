@@ -6,9 +6,9 @@ fi
 node frontend/.claude/scripts/check-git-names.mjs branch
 node frontend/.claude/scripts/check-core-skills-lock.mjs
 (cd frontend && npx lint-staged)
-# Backend checks: pre-commit framework, root .pre-commit-config.yaml (scoped to ^backend/ there).
-if [ -x backend/.venv/bin/pre-commit ]; then
-  backend/.venv/bin/pre-commit run --hook-stage pre-commit
+# Backend checks (both services): pre-commit framework, root .pre-commit-config.yaml.
+if [ -x backend/ticket-service/.venv/bin/pre-commit ]; then
+  backend/ticket-service/.venv/bin/pre-commit run --hook-stage pre-commit
 else
-  echo "husky: backend/.venv/bin/pre-commit not found, backend checks skipped"
+  echo "husky: backend/ticket-service/.venv/bin/pre-commit not found, backend checks skipped"
 fi

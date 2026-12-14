@@ -37,7 +37,7 @@ contract, and produce the labelled data used to measure classification accuracy.
 
 ## Technical notes
 
-- Sample tickets file: `backend/data/sample_tickets.json`, each item `{ id, subject, body, customer_name, customer_email, expected_category, expected_priority, expected_sentiment }`.
+- Sample tickets file: `backend/ticket-service/data/sample_tickets.json`, each item `{ id, subject, body, customer_name, customer_email, expected_category, expected_priority, expected_sentiment }`.
 - Architecture diagram: `docs/architecture.md` (Mermaid) or PNG in `docs/`.
 
 ## Out of scope
