@@ -31,6 +31,8 @@ services:
       # Inside Compose the database host is the service name "postgres".
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-support_automation}
       CORS_ORIGINS: http://localhost:5173
+      # Public key from the auth service, to check the access_token cookie (BE-023).
+      JWT_PUBLIC_KEY_PATH: /keys/jwt_public.pem
     # Migrate first, then run with auto-reload on code changes.
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"
     ports:
@@ -40,8 +42,13 @@ services:
       - ./backend/ticket-service/app:/app/app:ro
       - ./backend/ticket-service/alembic:/app/alembic:ro
       - ./backend/ticket-service/data:/app/data:ro
+      # Read-only: the ticket service only needs the public key.
+      - jwt_keys:/keys:ro
     depends_on:
       postgres:
+        condition: service_healthy
+      # The auth service creates the key pair on its first start.
+      auth-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
@@ -141,5 +148,5 @@ services:
 
 volumes:
   postgres_data:
-  # RS256 key pair of the auth service (the ticket service will mount it read-only).
+  # RS256 key pair of the auth service (the ticket service mounts it read-only).
   jwt_keys:

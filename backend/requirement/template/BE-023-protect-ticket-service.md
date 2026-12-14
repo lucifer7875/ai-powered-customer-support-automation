@@ -11,7 +11,7 @@
 | Estimate | 3 h |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | Done |
 | Depends on | BE-020 |
 | Blocks | FE-016 |
 
@@ -61,6 +61,14 @@ The ticket + CrewAI service trusts the auth service's tokens without sharing its
 ## Test plan
 
 - pytest: 401 / 403 / 200 for each existing endpoint.
+
+## Changed during build
+
+- Besides each route's right, the whole `/api` router needs a login, so a new endpoint is never public by mistake;
+  `tests/api/test_permissions.py` fails when an `/api` route has no row in its permission table.
+- Missing or unreadable public key file -> 503 `SERVICE_UNAVAILABLE` (a setup problem, not the user's): not 401.
+- Extra setting `JWT_ISSUER` (default `support-auth`, must match the auth service).
+- Docker: the ticket service mounts the `jwt_keys` volume read-only and starts after the auth service is healthy.
 
 ## Definition of done
 

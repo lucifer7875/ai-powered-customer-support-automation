@@ -22,18 +22,19 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 0 | Project setup | BE-003 + starter, toolkits, requirements | - | - | `chore/project-setup` | #1 | Done |
 | 1 | Foundation | BE-001, BE-002, FE-002, BE-004 | 1-4 | M1 (backend) | `feat/phase-1-foundation` | #2 | Done |
 | 2 | Frontend shell | FE-001, FE-003 | 5 | M1 | `feat/phase-2-frontend-shell` | #3 | Done |
-| 3 | Auth service | BE-018, BE-019, BE-020, BE-021, BE-022 | auth ext. | M1b (backend) | `feat/phase-3-auth-service` | - | Ready for review |
-| 4 | Protect ticket service | BE-023 | auth ext. | M1b (backend) | `feat/phase-4-protect-tickets` | - | Not started |
-| 5 | Theme + auth screens | FE-014, FE-015, FE-016 | auth ext. | M1b (UI) | `feat/phase-5-auth-ui` | - | Not started |
+| 3 | Auth service | BE-018, BE-019, BE-020, BE-021, BE-022 | auth ext. | M1b (backend) | `feat/phase-3-auth-service` | - | Committed (`cfadeff`), PR pending |
+| 4 | Protect ticket service + analytics API | BE-023, BE-013 (moved from Phase 10) | auth ext. | M1b (backend) | `feat/phase-4-protect-tickets` | - | Ready for review |
+| 5 | Theme + auth screens + dashboard | FE-014, FE-015, FE-016, FE-009 (moved from Phase 10) | auth ext. | M1b (UI) | `feat/phase-5-auth-ui` | - | Not started |
 | 6 | Users + roles UI | FE-017, FE-018 | auth ext. | M1b | `feat/phase-6-users-roles-ui` | - | Not started |
 | 7 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-7-ai-agents` | - | Not started |
 | 8 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-8-pipeline-apis` | - | Not started |
 | 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | - | Not started |
-| 10 | KB UI + analytics | BE-013, FE-008, FE-009 | 15-16 | M3 | `feat/phase-10-kb-analytics` | - | Not started |
+| 10 | KB UI | FE-008 (BE-013 done in Phase 4, FE-009 in Phase 5) | 15-16 | M3 | `feat/phase-10-kb-analytics` | - | Not started |
 | 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Not started |
 | 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Not started |
 
-**Current phase:** Phase 3 ready for review on `feat/phase-3-auth-service` (uncommitted, waiting for Hardik's OK to commit).
+**Current phase:** Phase 4 ready for review on `feat/phase-4-protect-tickets` (stacked on Phase 3 `cfadeff`;
+uncommitted, waiting for Hardik's OK to commit). Phase 5 starts with the colour / logo pick.
 Phases 0, 1 and 2 are done (PR #1, #2, #3; Phase 2 and the auth requirements were merged together in PR #3).
 
 **Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
@@ -66,6 +67,9 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | Password policy | 8-15 characters, 1 uppercase, 1 lowercase, 1 number, 1 special; live checklist on reset / change / user create | 2026-12-14 |
 | Brand | Name "SupportDesk"; Claude shows 2 colour options in FE-014, Hardik picks one | 2026-12-14 |
 | Phase order | Auth phases (3-6) before the AI phases (7-12) | 2026-12-14 |
+| Landing page | After login the app opens `/dashboard` (KPI cards + charts on real numbers from `GET /api/analytics/summary`); logged out -> `/login` | 2026-12-14 |
+| Analytics API timing | BE-013 built in Phase 4 (before the AI pipeline) so the dashboard uses real data from Phase 5; numbers stay near zero until Phases 7-8 create runs and replies | 2026-12-14 |
+| Login status codes | 401 `UNAUTHENTICATED` without a valid login (the UI refreshes the session or goes to login), 403 `FORBIDDEN` without the right; 400 / 422 only for bad input | 2026-12-14 |
 | Commits and pushes | Claude never commits or pushes until Hardik says so, and asks before any push. Claude leaves the work uncommitted with suggested commit messages and a PR description | 2026-12-14 |
 
 ---
@@ -177,19 +181,24 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 
 ## Phase 4: Protect ticket service
 
-**Tickets:** BE-023
+**Tickets:** BE-023, BE-013 (moved here from Phase 10)
 
 **Build**
 - `backend/ticket-service/app/core/auth.py` (verify the cookie token with the public key), `require_permission` dependency,
   rights on every ticket endpoint per BE-023's table; test key pair fixture; 401 / 403 tests.
+- Login required on the whole `/api` router; a test fails when an `/api` route has no permission row.
+- BE-013: `GET /api/analytics/summary` (`dashboard.view`), all rates on the server, zeros on an empty DB.
+- Compose: ticket service mounts `jwt_keys` read-only and starts after the auth service is healthy.
 
 **Hardik checks**
 - [ ] ticket endpoints return 401 without login and 403 without the right
 - [ ] with a Super Admin token everything still works (Swagger / curl with the cookie)
+- [ ] a Viewer can list and open tickets and read the summary, but gets 403 on create and delete
+- [ ] `GET /api/analytics/summary` returns every enum key and zeros on an empty DB
 
 ## Phase 5: Theme + auth screens
 
-**Tickets:** FE-014, FE-015, FE-016
+**Tickets:** FE-014, FE-015, FE-016, FE-009 (moved here from Phase 10)
 
 **Kick-off:** Claude shows 2 colour options (UI/UX Pro Max) and the logo; Hardik picks.
 
@@ -198,6 +207,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 - FE-015: `modules/auth/pages/` for login, forgot, reset and change password screens; split auth layout
   with animations (CSS / `tw-animate-css`, reduced motion respected); `PASSWORD_RULES` length 8-15 with the live
   `PasswordChecklist`.
+- FE-009: `/dashboard` is the landing page after login (`APP.homePath`); KPI cards + charts read
+  `GET /api/analytics/summary` (reuse `kpi-cards.tsx`, `dashboard-card.tsx`, Recharts); remove `sample-data.ts`.
 - FE-016: Vite proxy + Compose wiring; `_admin.tsx` loader with `/api/auth/me` and login redirect; refresh-and-retry
   in `api.ts`; `can()` permission helper; nav / pages / buttons by right; header user menu (change password, log out).
 
@@ -206,6 +217,7 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 - [ ] login, forgot, reset and change password work end to end (reset email from Mailpit); animations smooth
 - [ ] the checklist shows every rule live while typing on reset / change password
 - [ ] logged out -> any page goes to login and back after login; a Viewer sees no create / delete buttons
+- [ ] after login the dashboard opens; its numbers match `GET /api/analytics/summary`
 
 ## Phase 6: Users + roles UI
 
@@ -278,19 +290,17 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 - [ ] loading, empty and error states on every screen
 - [ ] keyboard only works; layout fine at 360px width
 
-## Phase 10: KB UI + analytics
+## Phase 10: KB UI
 
-**Tickets:** BE-013, FE-008, FE-009
+**Tickets:** FE-008 (BE-013 moved to Phase 4, FE-009 to Phase 5)
 
 **Build**
-- BE-013: `GET /api/analytics/summary` (all rates on the server, zeros on an empty DB).
+- BE-013: done in Phase 4; FE-009 (dashboard on real data): done in Phase 5.
 - FE-008: `/kb` list + `EntitySheet` form + delete confirm; deep link `/kb?article=<id>`.
-- FE-009: dashboard on real data (reuse `kpi-cards.tsx`, `dashboard-card.tsx`, Recharts via `ui/chart.tsx`);
-  remove `modules/dashboard/sample-data.ts`.
 
 **Hardik checks**
 - [ ] KB add / edit / delete works and changes AI answers
-- [ ] dashboard numbers match the analytics API
+- [ ] dashboard numbers move once real AI runs and reviews exist
 
 ## Phase 11: Hardening + testing
 
@@ -368,3 +378,7 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | 2026-12-14 | 3 | Built: `auth-service/` (login + lockout, refresh rotation + reuse detection, logout, me, change / forgot / reset password, users + roles CRUD, permissions grid, idempotent seed), first `auth_db` migration, Compose `postgres-init` + `auth-service` + `mailpit`, hooks for `auth-service/`; 96 tests, ruff, pyright, pip-audit clean; migration + full flow verified in Docker |
 | 2026-12-14 | 3 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
 | 2026-12-14 | 3 | Restructure asked by Hardik: `backend/` now holds both microservices, `backend/ticket-service/` (moved with `git mv`) and `backend/auth-service/`; Compose, hooks, Husky, docs and tickets updated; venvs rebuilt; both test suites, hooks and Docker re-verified |
+| 2026-12-14 | 3 | Hardik committed Phase 3 (`cfadeff`) |
+| 2026-12-14 | 4 | "go" received; Hardik chose: dashboard as the landing page on real data (BE-013 moved here), 401 / 403 as planned, colour pick before Phase 5; branch `feat/phase-4-protect-tickets` created from `cfadeff` (stacked) |
+| 2026-12-14 | 4 | Built: token check with the public key, login on all of `/api`, rights per endpoint, analytics summary API, Compose key volume; 82 tests, ruff, pyright, pip-audit clean; verified in Docker with real Super Admin and Viewer logins |
+| 2026-12-14 | 4 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |

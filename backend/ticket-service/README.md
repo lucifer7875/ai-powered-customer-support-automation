@@ -25,7 +25,30 @@ uvicorn app.main:app --reload   # http://localhost:8000
 ```
 
 - Swagger UI: http://localhost:8000/docs
-- Health check: http://localhost:8000/health
+- Health check: http://localhost:8000/health (public)
+
+### Login (BE-023)
+
+Every `/api` endpoint needs the `access_token` cookie from the auth service (`../auth-service`):
+401 `UNAUTHENTICATED` without a valid one, 403 `FORBIDDEN` when the role lacks the endpoint's right.
+The token is checked here with the auth service's public key (no call to the auth service per request).
+
+- Locally: start the auth service once, so it creates `../auth-service/secrets/jwt_public.pem`
+  (the default `JWT_PUBLIC_KEY_PATH`).
+- Try it in the browser: log in through http://localhost:8001/docs (`POST /api/auth/login`), then use
+  http://localhost:8000/docs. Cookies belong to the host, not the port, so both share the login.
+- curl: `curl -c jar -H 'content-type: application/json' -d '{"email":"...","password":"..."}' localhost:8001/api/auth/login`,
+  then `curl -b jar localhost:8000/api/tickets`.
+
+| Endpoint | Right |
+| --- | --- |
+| `POST /api/tickets` | `tickets.create` |
+| `GET /api/tickets`, `GET /api/tickets/{id}` | `tickets.view` |
+| `DELETE /api/tickets/{id}` | `tickets.delete` |
+| `GET /api/analytics/summary` | `dashboard.view` |
+
+New endpoints take their right from the BE-023 table; `tests/api/test_permissions.py` fails until the
+new route has a row there.
 
 Full stack with Docker (Postgres + pgvector, backend, frontend), from the repo root:
 
@@ -36,6 +59,8 @@ docker compose down             # stop (add -v to also delete the database volum
 ```
 
 - The ticket-service container runs `alembic upgrade head` before starting, and reloads when `app/` changes.
+- It starts after the auth service is healthy and reads the public key from the shared `jwt_keys` volume
+  (read-only).
 - Compose Postgres is published on `127.0.0.1:5433` (not 5432, so it does not clash with a local Postgres).
   To run the backend outside Docker against it, use
   `DATABASE_URL=postgresql+psycopg://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5433/<POSTGRES_DB>` in `.env`.
@@ -141,6 +166,8 @@ The frontend `ApiError` reads this shape. Keep `DEBUG=false`, otherwise unhandle
 | `LOG_LEVEL` | `INFO` | Python log level |
 | `DATABASE_URL` | local PostgreSQL | `postgresql+psycopg://user:pass@host:5432/db` (needs the `vector` extension, created by the first migration) |
 | `CORS_ORIGINS` | `http://localhost:5173` | Comma separated allowed origins |
+| `JWT_PUBLIC_KEY_PATH` | `../auth-service/secrets/jwt_public.pem` | Auth service public key (PEM) used to check access tokens; Compose: `/keys/jwt_public.pem` |
+| `JWT_ISSUER` | `support-auth` | Must match the auth service's `JWT_ISSUER` |
 
 LLM, embedding and AI settings are added with the agent tickets (BE-005 onwards).
 The embedding size (1024) is a code constant, `EMBEDDING_DIM` in `app/models/kb_article.py`, not an env var:

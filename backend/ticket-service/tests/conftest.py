@@ -1,17 +1,53 @@
-"""Test setup: an in-memory SQLite database replaces PostgreSQL, so tests need no server."""
+"""Test setup: an in-memory SQLite database replaces PostgreSQL, so tests need no server.
 
-from collections.abc import Generator
+A test RS256 key pair stands in for the auth service: `make_token` signs access tokens with it,
+and `client` is logged in with every permission (use `client.cookies.clear()` to log out).
+"""
 
+from collections.abc import Callable, Generator
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import jwt
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401  (registers every model on Base.metadata)
+from app.core import auth
+from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+
+# The same keys the auth service puts in a Super Admin token (auth-service/app/core/permissions.py).
+ALL_PERMISSIONS = [
+    "tickets.view",
+    "tickets.create",
+    "tickets.edit",
+    "tickets.delete",
+    "tickets.review",
+    "kb.view",
+    "kb.create",
+    "kb.edit",
+    "kb.delete",
+    "dashboard.view",
+    "users.view",
+    "users.create",
+    "users.edit",
+    "users.delete",
+    "roles.view",
+    "roles.create",
+    "roles.edit",
+    "roles.delete",
+]
+
+TokenFactory = Callable[..., str]
 
 test_engine = create_engine(
     "sqlite://",
@@ -29,6 +65,81 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
 TestSessionLocal = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
 
 
+def _new_private_key() -> rsa.RSAPrivateKey:
+    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+def private_pem(key: rsa.RSAPrivateKey) -> bytes:
+    return key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+
+
+@pytest.fixture(scope="session")
+def signing_key() -> rsa.RSAPrivateKey:
+    """Plays the auth service's private key (made once per test run: RSA keys are slow)."""
+    return _new_private_key()
+
+
+@pytest.fixture(scope="session")
+def other_key() -> rsa.RSAPrivateKey:
+    """A key the ticket service does not trust."""
+    return _new_private_key()
+
+
+@pytest.fixture(scope="session")
+def public_key_file(
+    tmp_path_factory: pytest.TempPathFactory, signing_key: rsa.RSAPrivateKey
+) -> Path:
+    path = tmp_path_factory.mktemp("keys") / "jwt_public.pem"
+    path.write_bytes(
+        signing_key.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+    )
+    return path
+
+
+@pytest.fixture(autouse=True)
+def _use_test_public_key(
+    monkeypatch: pytest.MonkeyPatch, public_key_file: Path
+) -> Generator[None, None, None]:
+    monkeypatch.setattr(settings, "jwt_public_key_path", str(public_key_file))
+    auth._public_key.cache_clear()  # forget a key read by an earlier test
+    yield
+    auth._public_key.cache_clear()
+
+
+@pytest.fixture
+def make_token(signing_key: rsa.RSAPrivateKey) -> TokenFactory:
+    """Sign an access token like the auth service does; keyword args change one part of it."""
+
+    def _make(
+        permissions: list[str] | None = None,
+        *,
+        key: rsa.RSAPrivateKey | None = None,
+        issuer: str = "support-auth",
+        expires_in: timedelta = timedelta(minutes=15),
+        extra: dict[str, Any] | None = None,
+    ) -> str:
+        now = datetime.now(UTC)
+        payload: dict[str, Any] = {
+            "sub": "1",
+            "role": "Tester",
+            "permissions": ALL_PERMISSIONS if permissions is None else permissions,
+            "iss": issuer,
+            "iat": now,
+            "exp": now + expires_in,
+        }
+        payload.update(extra or {})
+        return jwt.encode(payload, private_pem(key or signing_key), algorithm="RS256")
+
+    return _make
+
+
 @pytest.fixture
 def db() -> Generator[Session, None, None]:
     Base.metadata.create_all(test_engine)
@@ -41,8 +152,10 @@ def db() -> Generator[Session, None, None]:
 
 
 @pytest.fixture
-def client(db: Session) -> Generator[TestClient, None, None]:
+def client(db: Session, make_token: TokenFactory) -> Generator[TestClient, None, None]:
     app.dependency_overrides[get_db] = lambda: db
     with TestClient(app) as test_client:
+        # Logged in with every right, like a Super Admin.
+        test_client.cookies.set("access_token", make_token())
         yield test_client
     app.dependency_overrides.clear()

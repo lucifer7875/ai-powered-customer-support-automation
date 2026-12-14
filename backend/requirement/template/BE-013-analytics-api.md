@@ -11,7 +11,7 @@
 | Estimate | 3 h (Day 16 shared with FE-009, 5 h) |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | Done |
 | Depends on | BE-011 |
 | Blocks | FE-009 |
 
@@ -57,6 +57,16 @@ All dashboard metrics computed on the server in one call.
 ## Test plan
 
 - Pytest with a fixed fixture dataset and an empty dataset.
+
+## Changed during build
+
+- Built early, in Phase 4 (asked by Hardik on 14-Dec-2026: dashboard with real numbers after login), before BE-011.
+  The numbers stay near zero until the AI pipeline (BE-009, BE-011) writes runs and replies.
+- `from` / `to` filter by the ticket's creation day (UTC, both inclusive); runs and replies follow their ticket.
+  `from` after `to` -> 422 with `field_errors.to`.
+- "Escalated runs / completed runs" = escalated `DONE` runs / all `DONE` runs. Percentages and seconds are rounded
+  to 1 decimal.
+- Needs `dashboard.view` (BE-023).
 
 ## Definition of done
 

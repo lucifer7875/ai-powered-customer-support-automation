@@ -23,6 +23,20 @@ class AppError(Exception):
         self.field_errors = field_errors or {}
 
 
+class UnauthorizedError(AppError):
+    """No valid login: the access token is missing, invalid or expired."""
+
+    status_code = 401
+    code = "UNAUTHENTICATED"
+
+
+class ForbiddenError(AppError):
+    """Logged in, but the user's role does not have the needed right."""
+
+    status_code = 403
+    code = "FORBIDDEN"
+
+
 class NotFoundError(AppError):
     status_code = 404
     code = "NOT_FOUND"
