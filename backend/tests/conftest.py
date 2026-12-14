@@ -4,10 +4,11 @@ from collections.abc import Generator
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+import app.models  # noqa: F401  (registers every model on Base.metadata)
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -17,6 +18,14 @@ test_engine = create_engine(
     connect_args={"check_same_thread": False},
     poolclass=StaticPool,  # one shared connection, so every session sees the same in-memory DB
 )
+
+
+@event.listens_for(test_engine, "connect")
+def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+    # SQLite ignores foreign keys (and ON DELETE CASCADE) unless this is switched on per connection.
+    dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
+
 TestSessionLocal = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
 
 
