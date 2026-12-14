@@ -4,7 +4,7 @@ AI-powered customer support ticket automation using CrewAI agents to classify an
 ## Quick start (Docker)
 
 ```bash
-cp .env.example .env        # optional: Compose DB settings
+cp .env.example .env        # Compose DB settings + first Super Admin (SUPERADMIN_*)
 docker compose up --build
 ```
 
@@ -12,6 +12,8 @@ docker compose up --build
 | --- | --- |
 | Frontend (React Router dev server) | http://localhost:5173 |
 | Backend API + Swagger | http://localhost:8000/docs |
+| Auth service + Swagger | http://localhost:8001/docs |
+| Mailpit (local email catcher) | http://localhost:8025 |
 | PostgreSQL + pgvector | `127.0.0.1:5433` (user / db from `.env`) |
 
-More: `backend/README.md`, `frontend/README.md`, architecture in `docs/architecture.md`, phase plan in `development.md`.
+More: `backend/README.md` (services overview), `frontend/README.md`, architecture in `docs/architecture.md`, phase plan in `development.md`.

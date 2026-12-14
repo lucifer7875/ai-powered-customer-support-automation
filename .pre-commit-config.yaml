@@ -1,6 +1,6 @@
-# Git hooks for backend/ (pre-commit framework). Setup: backend/.claude/skills/code-guidelines/core-skills/templates/git-hooks.md
-# Install once per clone: backend/.venv/bin/pre-commit install
-# Backend checks are scoped to ^backend/; the branch, commit-message and push-block checks apply to the whole repo.
+# Git hooks for the backend microservices in backend/ (pre-commit framework). Setup: backend/.claude/skills/code-guidelines/core-skills/templates/git-hooks.md
+# The pre-commit tool lives in backend/ticket-service/.venv (Husky in frontend/.husky calls it).
+# Python checks are scoped to ^backend/; the branch, commit-message and push-block checks apply to the whole repo.
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
 default_stages: [pre-commit]
 
@@ -58,7 +58,7 @@ repos:
       - id: conventional-pre-commit
         stages: [commit-msg]
 
-  # ---------- pre-push: heavier checks on the whole backend ----------
+  # ---------- pre-push: heavier checks, per service ----------
   - repo: local
     hooks:
       - id: block-push-main
@@ -70,24 +70,45 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-push]
-      - id: backend-pyright
-        name: backend type-check (pyright)
+      - id: ticket-service-pyright
+        name: ticket-service type-check (pyright)
         language: system
-        entry: sh -c 'cd backend && .venv/bin/pyright'
+        entry: sh -c 'cd backend/ticket-service && .venv/bin/pyright'
         pass_filenames: false
-        files: ^backend/
+        files: ^backend/ticket-service/
         stages: [pre-push]
-      - id: backend-pytest
-        name: backend tests (pytest)
+      - id: ticket-service-pytest
+        name: ticket-service tests (pytest)
         language: system
-        entry: sh -c 'cd backend && .venv/bin/pytest'
+        entry: sh -c 'cd backend/ticket-service && .venv/bin/pytest'
         pass_filenames: false
-        files: ^backend/
+        files: ^backend/ticket-service/
         stages: [pre-push]
-      - id: backend-pip-audit
-        name: backend dependency audit (pip-audit)
+      - id: ticket-service-pip-audit
+        name: ticket-service dependency audit (pip-audit)
         language: system
-        entry: sh -c 'cd backend && .venv/bin/pip-audit --skip-editable'
+        entry: sh -c 'cd backend/ticket-service && .venv/bin/pip-audit --skip-editable'
         pass_filenames: false
-        files: ^backend/
+        files: ^backend/ticket-service/
+        stages: [pre-push]
+      - id: auth-service-pyright
+        name: auth-service type-check (pyright)
+        language: system
+        entry: sh -c 'cd backend/auth-service && .venv/bin/pyright'
+        pass_filenames: false
+        files: ^backend/auth-service/
+        stages: [pre-push]
+      - id: auth-service-pytest
+        name: auth-service tests (pytest)
+        language: system
+        entry: sh -c 'cd backend/auth-service && .venv/bin/pytest'
+        pass_filenames: false
+        files: ^backend/auth-service/
+        stages: [pre-push]
+      - id: auth-service-pip-audit
+        name: auth-service dependency audit (pip-audit)
+        language: system
+        entry: sh -c 'cd backend/auth-service && .venv/bin/pip-audit --skip-editable'
+        pass_filenames: false
+        files: ^backend/auth-service/
         stages: [pre-push]

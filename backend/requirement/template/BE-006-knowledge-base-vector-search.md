@@ -27,7 +27,7 @@ A searchable knowledge base that the KB Searcher agent can query semantically.
 
 ## Requirements
 
-1. Write 20-30 FAQ articles in `backend/data/kb_articles.json` (`title`, `content`, `category`), covering password reset, billing, refunds, login issues, account changes, technical errors, general questions.
+1. Write 20-30 FAQ articles in `backend/ticket-service/data/kb_articles.json` (`title`, `content`, `category`), covering password reset, billing, refunds, login issues, account changes, technical errors, general questions.
 2. Embedding service `app/services/embeddings.py`: `embed(text) -> list[float]` using `EMBEDDING_MODEL`.
 3. Seed script `python -m app.scripts.seed_kb`: idempotent (upsert by title), embeds `title + content`, stores in `kb_articles.embedding`.
 4. Repository function `search_kb(query, top_k, category=None)` using cosine distance (`<=>`), returning `id, title, content, category, score`.

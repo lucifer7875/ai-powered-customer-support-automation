@@ -28,7 +28,7 @@ A new person can clone, set `.env`, run one command and see a seeded, working PO
 ## Requirements
 
 1. Root `README.md`: overview, architecture diagram, prerequisites, setup steps, env var table, how to run tests, troubleshooting.
-2. `backend/README.md`: layout, agents and Flow, API list (link to `/docs`), scripts.
+2. `backend/README.md` (services overview) and `backend/ticket-service/README.md`: layout, agents and Flow, API list (link to `/docs`), scripts.
 3. Seed on start (or `make seed`): migrations, KB articles, optional demo tickets; idempotent.
 4. Final Docker build from clean state (`docker compose build --no-cache && docker compose up`).
 5. Demo script `docs/demo-script.md` with 4-5 showcase tickets: password reset (auto draft, approve), billing refund (edit then approve), urgent outage (escalated), ambiguous ticket (low confidence escalated), one rejected draft.

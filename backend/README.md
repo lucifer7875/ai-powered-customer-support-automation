@@ -1,146 +1,60 @@
-# Backend: Support Automation API
+# Backend: Support Automation microservices
 
-FastAPI backend for the AI customer support ticket automation POC.
-Requirements and tickets: [requirement/requirement.md](requirement/requirement.md).
+Two FastAPI microservices for the AI customer support ticket automation POC. Each one is a self-contained
+folder with its own code, migrations, tests, dependencies, Dockerfile and virtualenv.
 
-This is the boilerplate (ticket BE-003): app layout, settings, database session, migrations, error format,
-request id, health check and shared helpers. Feature code (tickets, KB, agents) is added by later tickets.
+| Service | Folder | Port | Database | Owns |
+| --- | --- | --- | --- | --- |
+| Ticket service | [ticket-service/](ticket-service/README.md) | 8000 | `support_automation` (Postgres + pgvector) | tickets, knowledge base, CrewAI runs, replies, analytics |
+| Auth service | [auth-service/](auth-service/README.md) | 8001 | `auth_db` (same Postgres server) | login, sessions, passwords, users, roles, rights |
 
-## Stack
-
-Python 3.12 · FastAPI · Pydantic v2 + pydantic-settings · SQLAlchemy 2 · psycopg 3 · Alembic · PostgreSQL + pgvector · pytest · Ruff
-
-## Run locally
-
-```bash
-cd backend
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-
-cp .env.example .env            # then edit DATABASE_URL if needed
-alembic upgrade head            # apply migrations (needs PostgreSQL running)
-uvicorn app.main:app --reload   # http://localhost:8000
-```
-
-- Swagger UI: http://localhost:8000/docs
-- Health check: http://localhost:8000/health
-
-Full stack with Docker (Postgres + pgvector, backend, frontend), from the repo root:
-
-```bash
-cp .env.example .env            # optional: Compose DB user, password, port
-docker compose up --build       # API http://localhost:8000 · app http://localhost:5173
-docker compose down             # stop (add -v to also delete the database volume)
-```
-
-- The backend container runs `alembic upgrade head` before starting, and reloads when `app/` changes.
-- Compose Postgres is published on `127.0.0.1:5433` (not 5432, so it does not clash with a local Postgres).
-  To run the backend outside Docker against it, use
-  `DATABASE_URL=postgresql+psycopg://<POSTGRES_USER>:<POSTGRES_PASSWORD>@localhost:5433/<POSTGRES_DB>` in `.env`.
-- `backend/.env` is optional for Compose until the AI tickets (BE-005 onwards) need API keys. Compose sets `DATABASE_URL` itself.
-
-## Commands
-
-| Purpose | Command |
-| --- | --- |
-| Run tests | `pytest` |
-| Lint | `ruff check .` |
-| Format | `ruff format .` |
-| New migration | `alembic revision --autogenerate -m "create tickets table"` |
-| Apply migrations | `alembic upgrade head` |
-| Undo last migration | `alembic downgrade -1` |
-
-Tests use an in-memory SQLite database, so they run without PostgreSQL.
+The services never read each other's database. The auth service signs RS256 access tokens (role and permission
+keys inside); the ticket service only verifies them with the public key (BE-023). Both return errors as
+`{code, message, field_errors, request_id}`.
 
 ## Folder structure
 
 ```
 backend/
-├── app/
-│   ├── main.py              # create_app(): middleware, error handlers, routers
-│   ├── core/
-│   │   ├── config.py        # Settings from .env (use `settings`)
-│   │   ├── logging.py       # setup_logging()
-│   │   ├── exceptions.py    # AppError, NotFoundError, ConflictError, ...
-│   │   ├── error_handlers.py# every error -> {code, message, field_errors, request_id}
-│   │   └── middleware.py    # X-Request-ID + access log
-│   ├── db/
-│   │   ├── base.py          # Base model + TimestampMixin
-│   │   └── session.py       # engine, SessionLocal, get_db
-│   ├── api/
-│   │   ├── deps.py          # DbSession, Pagination (shared dependencies)
-│   │   ├── router.py        # api_router (/api prefix): include feature routers here
-│   │   └── routes/          # one file per feature (health.py today)
-│   ├── models/              # SQLAlchemy models (import each one in models/__init__.py)
-│   ├── schemas/             # Pydantic request / response models (common.py: Page, ErrorResponse)
-│   ├── services/            # business logic, one module per feature
-│   ├── agents/              # CrewAI agents and Flow (later tickets)
-│   └── utils/               # shared helpers (see below)
-├── alembic/                 # migrations (versions/)
-├── tests/                   # pytest, mirrors app/ structure
-├── pyproject.toml           # dependencies, pytest and Ruff config
-├── Dockerfile
-└── .env.example
+├── README.md               # this overview
+├── CLAUDE.md, .claude/     # shared rules, skills and commands for both services
+├── requirement/            # backend requirements and tickets (BE-0xx)
+├── docs/                   # feature docs (docs/features/) and code reviews
+├── .secrets.baseline       # detect-secrets baseline for all of backend/
+├── ticket-service/
+│   ├── app/  alembic/  tests/  data/
+│   └── pyproject.toml  Dockerfile  .env.example  README.md
+└── auth-service/
+    ├── app/  alembic/  tests/
+    └── pyproject.toml  Dockerfile  .env.example  README.md  CLAUDE.md
 ```
 
-## Shared helpers (use these, do not rewrite them)
+Every service uses the same inner layout: `app/api/routes` (thin routers), `app/services` (business logic),
+`app/models`, `app/schemas`, `app/core` (settings, errors, middleware), `app/db`, `app/utils`.
 
-| Need | Use |
-| --- | --- |
-| DB session in a route | `db: DbSession` from `app.api.deps` |
-| Page / page_size query params | `pagination: Pagination` from `app.api.deps` |
-| Paged list response | `paginate(db, stmt, pagination)` + `response_model=Page[ItemOut]` |
-| Load by id or 404 | `get_or_404(db, Model, id)` from `app.utils.db` |
-| Return an error | `raise NotFoundError(...)`, `ConflictError(..., code="DUPLICATE_TITLE", field_errors={...})` |
-| Current request id | `get_request_id(request)` from `app.utils.request` |
-| Response schema from a model | inherit `BaseSchema` from `app.schemas.common` |
+## Run
 
-## Adding a feature (example: tickets)
+Everything, from the repo root (Postgres, both services, Mailpit, frontend):
 
-1. Model `app/models/ticket.py` (inherit `Base, TimestampMixin`), import it in `app/models/__init__.py`.
-2. Migration: `alembic revision --autogenerate -m "create tickets table"`, review it, `alembic upgrade head`.
-3. Schemas `app/schemas/ticket.py` (`TicketCreate`, `TicketOut(BaseSchema)`).
-4. Service `app/services/ticket_service.py` with the logic.
-5. Routes `app/api/routes/tickets.py`, then include it in `app/api/router.py`.
-6. Tests in `tests/api/test_tickets.py`.
-
-```python
-# app/api/routes/tickets.py (shape only)
-router = APIRouter()
-
-
-@router.get("", response_model=Page[TicketOut])
-def list_tickets(db: DbSession, pagination: Pagination):
-    return paginate(db, select(Ticket).order_by(Ticket.created_at.desc()), pagination)
-
-
-@router.get("/{ticket_id}", response_model=TicketOut)
-def get_ticket(ticket_id: int, db: DbSession):
-    return get_or_404(db, Ticket, ticket_id)
+```bash
+cp .env.example .env     # Compose DB settings + first Super Admin (SUPERADMIN_*)
+docker compose up --build
 ```
 
-## Error format
+One service locally: see its README (`cd backend/<service>`, create `.venv`, `pip install -e ".[dev]"`).
 
-Every error (including 404 for unknown routes, 422 validation, 500) returns:
+## Checks (per service)
 
-```json
-{ "code": "VALIDATION_ERROR", "message": "Some fields are invalid.", "field_errors": { "email": "..." }, "request_id": "..." }
+```bash
+cd backend/ticket-service   # or backend/auth-service
+.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/pyright && .venv/bin/pytest
 ```
 
-The frontend `ApiError` reads this shape. Keep `DEBUG=false`, otherwise unhandled errors return a Python traceback.
+Git hooks (root `.pre-commit-config.yaml`, run by Husky) check every staged file under `backend/` and run pyright,
+pytest and pip-audit only for the service whose files changed. The `pre-commit` tool is installed in
+`ticket-service/.venv`.
 
-## Environment variables
+## Adding a third service
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `APP_NAME` | `Support Automation API` | Title in Swagger and logs |
-| `ENVIRONMENT` | `local` | `local`, `dev` or `prod` |
-| `DEBUG` | `false` | FastAPI debug mode |
-| `LOG_LEVEL` | `INFO` | Python log level |
-| `DATABASE_URL` | local PostgreSQL | `postgresql+psycopg://user:pass@host:5432/db` (needs the `vector` extension, created by the first migration) |
-| `CORS_ORIGINS` | `http://localhost:5173` | Comma separated allowed origins |
-
-LLM, embedding and AI settings are added with the agent tickets (BE-005 onwards).
-The embedding size (1024) is a code constant, `EMBEDDING_DIM` in `app/models/kb_article.py`, not an env var:
-changing it needs a migration and re-embedding every article.
+Copy the layout of an existing service, give it its own port and database, add it to `docker-compose.yml`, and add
+its pyright / pytest / pip-audit pre-push hooks to `.pre-commit-config.yaml`.

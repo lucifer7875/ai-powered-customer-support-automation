@@ -17,3 +17,6 @@ htmlcov/
 
 .DS_Store
 *.log
+
+# Local RS256 key pair of the auth service (generated on first start, never committed)
+secrets/

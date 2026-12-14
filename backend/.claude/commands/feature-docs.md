@@ -8,7 +8,7 @@ Run from `backend/`; config `.claude/review-config.json` (`docsDir: docs/feature
 
 ## Source
 - Same base + modes as `/review-code` (empty = `BASE...HEAD` + uncommitted · paths · PR number · branch), always `-- .` / `--relative`.
-- Feature name → grep for its files: `app/api/routes/<feature>.py`, `app/services/<feature>_service.py`, `app/models/<feature>.py`, `app/schemas/<feature>.py`, `app/agents/`, `tests/**/test_<feature>*.py`.
+- Feature name → grep for its files in each service (`ticket-service/`, `auth-service/`): `app/api/routes/<feature>.py`, `app/services/<feature>_service.py`, `app/models/<feature>.py`, `app/schemas/<feature>.py`, `app/agents/`, `tests/**/test_<feature>*.py`.
 - The "why": `git log --format='%h %s%n%b' -- <files>`, the PR description (`gh pr view <n> --json title,body`), and the ticket in `requirement/template/BE-0xx-*.md`.
 - Token budget < 100k: `git diff --stat` first, read only needed ranges, never a file twice.
 

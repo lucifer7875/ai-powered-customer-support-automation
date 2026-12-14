@@ -41,7 +41,7 @@ Proof that the API works and the classifier meets the >= 80% accuracy target.
 
 ## Test plan
 
-- `docker compose exec backend pytest -q` and `python -m app.scripts.accuracy_report`.
+- `docker compose exec ticket-service pytest -q` and `python -m app.scripts.accuracy_report`.
 
 ## Definition of done
 

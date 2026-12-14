@@ -2,8 +2,8 @@
 case "$1" in /*) msg="$1" ;; *) msg="$PWD/$1" ;; esac
 (cd frontend && npx --no -- commitlint --edit "$msg")
 node frontend/.claude/scripts/check-git-names.mjs commit "$1"
-if [ -x backend/.venv/bin/pre-commit ]; then
-  backend/.venv/bin/pre-commit run --hook-stage commit-msg --commit-msg-filename "$1"
+if [ -x backend/ticket-service/.venv/bin/pre-commit ]; then
+  backend/ticket-service/.venv/bin/pre-commit run --hook-stage commit-msg --commit-msg-filename "$1"
 else
-  echo "husky: backend/.venv/bin/pre-commit not found, backend checks skipped"
+  echo "husky: backend/ticket-service/.venv/bin/pre-commit not found, backend checks skipped"
 fi
