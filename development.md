@@ -21,7 +21,7 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0 | Project setup | BE-003 + starter, toolkits, requirements | - | - | `chore/project-setup` | #1 | Done |
 | 1 | Foundation | BE-001, BE-002, FE-002, BE-004 | 1-4 | M1 (backend) | `feat/phase-1-foundation` | - | Ready for review |
-| 2 | Frontend shell | FE-001, FE-003 | 5 | M1 | `feat/phase-2-frontend-shell` | - | Not started |
+| 2 | Frontend shell | FE-001, FE-003 | 5 | M1 | `feat/phase-2-frontend-shell` | - | Ready for review |
 | 3 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-3-ai-agents` | - | Not started |
 | 4 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-4-pipeline-apis` | - | Not started |
 | 5 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-5-ticket-ui` | - | Not started |
@@ -29,7 +29,9 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 7 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-7-hardening` | - | Not started |
 | 8 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-8-docs-demo` | - | Not started |
 
-**Current phase:** Phase 1 (ready for review: waiting for Hardik's checks and merge).
+**Current phase:** Phase 2 (ready for review, uncommitted on its branch). Phase 1 is pushed and waiting for Hardik's merge.
+Phase 2 is stacked on Phase 1: its branch starts from `feat/phase-1-foundation` (not `main`) because it needs the
+ticket API and the Docker stack. After Phase 1 merges, Phase 2 is rebased on `main` before its PR.
 
 ---
 
@@ -47,6 +49,7 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | Postgres image | `pgvector/pgvector:pg17`, published on `127.0.0.1:5433` (5432 is taken by a local Postgres) | 2026-12-14 |
 | Embedding size | `EMBEDDING_DIM = 1024` is a code constant in `app/models/kb_article.py`, not an env var (changing it needs a migration) | 2026-12-14 |
 | Build order | Backend API for a screen is always built before the screen (no invented endpoints) | 2026-12-14 |
+| Commits and pushes | Claude never commits or pushes until Hardik says so, and asks before any push. Claude leaves the work uncommitted with suggested commit messages and a PR description | 2026-12-14 |
 
 ---
 
@@ -61,8 +64,9 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
    - Backend: `cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/pyright && .venv/bin/pytest`
    - Frontend: `cd frontend && npm run lint && npm run typecheck && npm test`
    - Stack: `docker compose up -d`, `docker compose ps` healthy, `curl localhost:8000/health`, open `http://localhost:5173`
-4. **Hand-over**: Conventional Commits, push, PR with tickets covered, what changed, how to test
-   (curl / screenshots), known gaps, and the phase's "Hardik checks" list as a checklist.
+4. **Hand-over**: work is left **uncommitted**; Claude gives Conventional Commit messages and a PR description
+   (tickets covered, what changed, how to test, known gaps, the phase's "Hardik checks" list).
+   Claude commits or pushes only when Hardik says so, and always asks before a push.
    Ticket `Status` set to `Done` in the ticket files. Tracker above set to `Ready for review`.
 5. **Hardik reviews and tests.** Feedback is fixed on the same branch (`Changes requested` -> `Ready for review`).
 6. **Hardik merges** and says to move on. Tracker set to `Done`, log entry added, next phase set to `Waiting for go`.
@@ -124,6 +128,8 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 - [ ] all 5 routes reachable from the sidebar; `/` redirects to `/tickets`
 - [ ] breadcrumbs and tab titles correct
 - [ ] api client test maps a server error to `ApiError`
+- [ ] a failing page shows the error inside the shell with "Try again" (covered by `_admin.test.tsx`)
+- [ ] screen map `frontend/docs/features/screen-map.md` agreed, including its 3 contract points for Phase 4
 
 ## Phase 3: AI agents
 
@@ -243,7 +249,11 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
   fixed in Phase 0: refresh with `/setup-project-context`.
 - Docker Desktop VM has about 3.8 GB RAM; the first frontend image build crashed the daemon once (fixed by
   installing as the `node` user instead of `chown -R node_modules`). Raise the VM memory if builds fail again.
-- `frontend/app/shared/lib/upload.ts` posts to `/api/v1/uploads`, which the backend does not serve (handled in Phase 2).
+- `frontend/app/shared/lib/upload.ts` posts to `/api/v1/uploads`, which the backend does not serve. No screen uploads
+  files in this POC, so it stays unused (decide in Phase 8 whether to remove it).
+- Contract points for Phase 4 (from the screen map): flat classification fields on ticket detail, `sources` for a
+  deleted KB article, no time series in analytics (FE-009 shows breakdown bars instead of the trend chart).
+- The `/dashboard` chunk is over 500 kB (Recharts, from the starter); revisit in FE-009.
 
 ## Progress log
 
@@ -255,3 +265,8 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 2026-12-14 | 1 | "go" received, defaults confirmed, work started on `feat/phase-1-foundation` |
 | 2026-12-14 | 1 | Built: architecture doc, 20 sample tickets, 5 models + first migration, ticket CRUD, Docker Compose stack; 45 tests, ruff, pyright clean; stack verified healthy |
 | 2026-12-14 | 1 | Ready for review |
+| 2026-12-14 | 1 | Feature doc `backend/docs/features/tickets.md` added; Hardik committed it (`d6da496`) and pushed the branch |
+| 2026-12-14 | 2 | "go" received; branch `feat/phase-2-frontend-shell` created from `feat/phase-1-foundation` (stacked) |
+| 2026-12-14 | - | New rule: no commit or push until Hardik says so |
+| 2026-12-14 | 2 | Built: screen map, app identity, 5 routes + `/` redirect, sidebar, API client + types, enum labels / tones, shell error boundary; 75 tests, lint, typecheck, build clean; served by the Docker frontend |
+| 2026-12-14 | 2 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |

@@ -30,7 +30,7 @@ import { FOOTER_NAV_ITEMS, NAV_ITEMS, type NavItem, type NavLeaf } from '~/share
 const matches = (pathname: string, to: string) =>
   pathname === to || (to !== '/' && pathname.startsWith(`${to}/`));
 
-/** Most specific child for the path (so `/users/roles` doesn't also light up `/users`). */
+/** Most specific item for the path (so `/users/roles` doesn't also light up `/users`). */
 function activeChild(pathname: string, children: NavLeaf[]): NavLeaf | undefined {
   return children
     .filter((child) => matches(pathname, child.to))
@@ -82,10 +82,10 @@ function NavGroup({
   );
 }
 
-function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
+function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild tooltip={item.label} isActive={matches(pathname, item.to)}>
+      <SidebarMenuButton asChild tooltip={item.label} isActive={isActive}>
         <Link to={item.to} viewTransition>
           <item.icon aria-hidden />
           <span>{item.label}</span>
@@ -95,9 +95,20 @@ function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-/** App sidebar from `NAV_ITEMS` / `FOOTER_NAV_ITEMS`; collapses to icons. */
+/**
+ * App sidebar from `NAV_ITEMS` / `FOOTER_NAV_ITEMS`; collapses to icons.
+ *
+ * @author
+ * @maintainer Hardiksinh Rajput
+ * @since
+ * @updated 2026-12-14
+ * @description Sidebar nav; only the most specific matching link is active
+ * (`/tickets/new` lights up "New ticket", not also "Tickets").
+ */
 export function AppSidebar() {
   const { pathname } = useLocation();
+  // One active link across the menu and the footer.
+  const activeTo = activeChild(pathname, [...NAV_ITEMS, ...FOOTER_NAV_ITEMS])?.to;
 
   return (
     <Sidebar collapsible="icon">
@@ -125,7 +136,7 @@ export function AppSidebar() {
                   pathname={pathname}
                 />
               ) : (
-                <NavLink key={item.to} item={item} pathname={pathname} />
+                <NavLink key={item.to} item={item} isActive={item.to === activeTo} />
               ),
             )}
           </SidebarMenu>
@@ -136,7 +147,7 @@ export function AppSidebar() {
           <SidebarSeparator className="mx-0" />
           <SidebarMenu>
             {FOOTER_NAV_ITEMS.map((item) => (
-              <NavLink key={item.to} item={item} pathname={pathname} />
+              <NavLink key={item.to} item={item} isActive={item.to === activeTo} />
             ))}
           </SidebarMenu>
         </SidebarFooter>

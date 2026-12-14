@@ -1,8 +1,6 @@
 import type { UploadPurpose } from '~/shared/constants/image-rules';
 import { errorMessages } from '~/shared/constants/messages';
-
-/** REST base (uploads, file streams): `VITE_API_URL`, else the app's own origin. */
-export const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+import { API_URL } from '~/shared/lib/api';
 
 /** Absolute src for a server file URL like `/api/v1/files/:id` (cookie auth). */
 export function fileSrc(url: string | null | undefined): string | undefined {

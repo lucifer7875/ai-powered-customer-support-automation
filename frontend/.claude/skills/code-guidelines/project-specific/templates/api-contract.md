@@ -5,7 +5,9 @@ Contract changes start in the backend; update this file in the same change. Miss
 
 ## Base URL
 
-- Every call: `${API_URL}/api/...`; `API_URL` comes from `app/shared/lib/` (today `upload.ts`, moves to `api.ts` in FE-003).
+- Every call goes through `apiGet` / `apiPost` / `apiPut` / `apiDelete` in `app/shared/lib/api.ts`
+  (`${API_URL}/api/...`, `credentials: 'include'`); no raw `fetch` in modules.
+  ✅ `apiGet<Page<TicketListItem>>('/api/tickets', params, request.signal)` · ❌ `fetch(API_URL + '/api/tickets')` in a page
 - Health check is outside the prefix: `GET ${API_URL}/health`.
 - `app/shared/lib/upload.ts` posts to `/api/v1/uploads`: this backend has no `/api/v1` and no upload endpoint.
 
@@ -41,7 +43,7 @@ List query params: `page`, `page_size` (max 100), `sort`, `order` (`asc` / `desc
 
 ## Types
 
-- Types live in `app/shared/lib/api-types.ts` and mirror the JSON exactly (snake_case keys, `null` where the server sends `null`).
+- Types live in `app/shared/lib/api-types.ts` (added when the endpoint exists on the server) and mirror the JSON exactly (snake_case keys, `null` where the server sends `null`).
   No camelCase conversion layer.
   ✅ `ticket.customer_name` · ❌ `ticket.customerName` built by a mapper
 - `Page<T>` = `{ items: T[]; total: number; page: number; page_size: number }`.

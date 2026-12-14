@@ -18,9 +18,9 @@ export function meta() {
  * @author Hardiksinh Rajput
  * @maintainer Hardiksinh Rajput
  * @since
- * @updated 2026-12-10
- * @description Dashboard page at `/`: KPI cards and a trend chart for the date range in the URL.
- * Add new widgets as `DashboardCard`s inside the grid.
+ * @updated 2026-12-14
+ * @description Dashboard page at `/dashboard`: KPI cards and a trend chart for the date range in
+ * the URL (sample data until FE-009). Add new widgets as `DashboardCard`s inside the grid.
  */
 export default function Dashboard() {
   const { range, setPreset, setCustom } = useDashboardRange();

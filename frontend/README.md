@@ -56,17 +56,21 @@ react-router-vite-library/
 │   ├── root.tsx                # <html> Layout, providers (Tooltip, Toaster), HydrateFallback, ErrorBoundary
 │   ├── routes.ts               # flatRoutes(): every file in app/routes/ is a route
 │   ├── routes/
-│   │   ├── _admin.tsx          # app shell (sidebar + breadcrumb)
-│   │   └── _admin._index.tsx   # "/" → export { default, handle, meta } from '~/modules/dashboard/pages/dashboard'
+│   │   ├── _admin.tsx          # app shell (sidebar + breadcrumb) + ErrorBoundary inside the shell
+│   │   ├── _admin._index.tsx   # "/" → redirect to APP.homePath (/tickets)
+│   │   ├── _admin.tickets._index.tsx · _admin.tickets.new.tsx · _admin.tickets.$id.tsx
+│   │   └── _admin.kb.tsx · _admin.dashboard.tsx   # one-line re-exports of module pages
 │   ├── modules/
 │   │   ├── auth/               # empty folders (.gitkeep) kept for structure; add your sign-in here
-│   │   └── dashboard/          # the landing page: KPIs, trend chart, range picker (sample data)
+│   │   ├── tickets/            # ticket list, create form, detail (placeholders until FE-004 / FE-005)
+│   │   ├── kb/                 # knowledge base articles (placeholder until FE-008)
+│   │   └── dashboard/          # /dashboard: KPIs, trend chart, range picker (sample data until FE-009)
 │   ├── shared/
 │   │   ├── components/ui/      # shadcn primitives (button, dialog, sheet, select, sidebar, chart, …)
 │   │   ├── components/         # app components (DataTable, EntitySheet, form fields, FileUpload, …)
 │   │   ├── constants/          # app.ts, nav.ts, route-handle.ts, status.ts, messages.ts, image-rules.ts
 │   │   ├── hooks/              # use-table-state, use-debounce, use-image-upload, use-mobile, use-reduced-motion
-│   │   ├── lib/                # errors, format, validation, upload, image, utils
+│   │   ├── lib/                # api (client + API_URL), api-types, errors, format, validation, upload, image, utils
 │   │   └── test/               # MSW server + renderRoutes helper
 │   └── styles/app.css          # Tailwind v4 + theme tokens + motion
 ├── public/favicon.svg
@@ -185,9 +189,10 @@ pathless layout file, such as `_auth.tsx` + `_auth.login.tsx`.
 
 ## Integrate your API
 
-There is no API client built in; use `fetch` (or any library) and keep env access in
-`app/shared/lib/`. `API_URL` in `app/shared/lib/upload.ts` is the base (`VITE_API_URL`, or the
-app's own origin when empty).
+`app/shared/lib/api.ts` is the API client: `apiGet`, `apiPost`, `apiPut`, `apiDelete` call
+`${API_URL}<path>` with `fetch` and throw `ApiError` (server `code`, `message`, `field_errors`,
+`request_id`) for any non-2xx response. `API_URL` is `VITE_API_URL`, or the app's own origin when
+empty. Response types live in `app/shared/lib/api-types.ts` and mirror the server JSON (snake_case).
 
 ### Load data with a route `clientLoader`
 
@@ -204,17 +209,15 @@ import { DataTable } from '~/shared/components/data-table';
 import { ListToolbar } from '~/shared/components/list-toolbar';
 import { PageHeader } from '~/shared/components/page-header';
 import { useTableState } from '~/shared/hooks/use-table-state';
-import { ApiError } from '~/shared/lib/errors';
-import { API_URL } from '~/shared/lib/upload';
+import { apiGet } from '~/shared/lib/api';
+import type { Page } from '~/shared/lib/api-types';
 
 import { userColumns, type UserRow } from '../hooks/use-column';
 
 export async function clientLoader({ request }: { request: Request }) {
-  const { search } = new URL(request.url); // ?page=&pageSize=&sort=&dir=&q=
-  const res = await fetch(`${API_URL}/api/v1/users${search}`, { credentials: 'include' });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(body.message ?? res.statusText, body.code, body.fieldErrors);
-  return body as { items: UserRow[]; total: number };
+  const { searchParams } = new URL(request.url); // ?page=&page_size=&sort=&order=&q=
+  // Throws ApiError for a failed response; the shell ErrorBoundary shows it with "Try again".
+  return apiGet<Page<UserRow>>('/api/users', Object.fromEntries(searchParams), request.signal);
 }
 
 export default function UsersPage() {
