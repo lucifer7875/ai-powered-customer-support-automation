@@ -40,7 +40,8 @@ class MeResponse(BaseModel):
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
     @updated 2026-12-14
-    @description `{ id, name, email, role: { id, name, is_system }, permissions }`.
+    @description `{ id, name, email, role: { id, name, is_system }, permissions,
+    must_change_password }`; permissions is empty while the password change is pending.
     """
 
     id: int
@@ -48,6 +49,8 @@ class MeResponse(BaseModel):
     email: str
     role: RoleBrief
     permissions: list[str]
+    # True: the UI sends the user to "choose your password" and the APIs refuse everything else.
+    must_change_password: bool
 
 
 class MessageResponse(BaseModel):

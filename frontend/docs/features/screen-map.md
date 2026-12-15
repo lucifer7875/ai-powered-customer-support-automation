@@ -11,22 +11,26 @@ API shapes: `.claude/skills/code-guidelines/project-specific/templates/api-contr
 
 ## Routes
 
-| Route               | Screen                                    | Built in               | API                              |
-| ------------------- | ----------------------------------------- | ---------------------- | -------------------------------- |
-| `/login`            | Log in (`?redirectTo=` internal path)     | FE-015                 | `POST /api/auth/login`           |
-| `/forgot-password`  | Forgot password                           | FE-015                 | `POST /api/auth/forgot-password` |
-| `/reset-password`   | Set a new password (`?token=`)            | FE-015                 | `POST /api/auth/reset-password`  |
-| `/account/password` | Change password (signed in)               | FE-015                 | `POST /api/auth/change-password` |
-| `/`                 | redirect to `/dashboard` (`APP.homePath`) | FE-003, FE-016         | -                                |
-| `/tickets`          | Ticket list                               | FE-004                 | `GET /api/tickets`               |
-| `/tickets/new`      | Create ticket                             | FE-004                 | `POST /api/tickets`              |
-| `/tickets/:id`      | Ticket detail + live progress + review    | FE-005, FE-006, FE-007 | see below                        |
-| `/kb`               | Knowledge base                            | FE-008                 | `/api/kb/articles[/{id}]`        |
-| `/dashboard`        | Analytics                                 | FE-009                 | `GET /api/analytics/summary`     |
+| Route               | Screen                                    | Built in               | API                                       |
+| ------------------- | ----------------------------------------- | ---------------------- | ----------------------------------------- |
+| `/login`            | Log in (`?redirectTo=` internal path)     | FE-015                 | `POST /api/auth/login`                    |
+| `/forgot-password`  | Forgot password                           | FE-015                 | `POST /api/auth/forgot-password`          |
+| `/reset-password`   | Set a new password (`?token=`)            | FE-015                 | `POST /api/auth/reset-password`           |
+| `/account/password` | Change password (signed in)               | FE-015                 | `POST /api/auth/change-password`          |
+| `/set-password`     | First login: choose your own password     | FE-017                 | `POST /api/auth/change-password`, logout  |
+| `/`                 | redirect to `/dashboard` (`APP.homePath`) | FE-003, FE-016         | -                                         |
+| `/tickets`          | Ticket list                               | FE-004                 | `GET /api/tickets`                        |
+| `/tickets/new`      | Create ticket                             | FE-004                 | `POST /api/tickets`                       |
+| `/tickets/:id`      | Ticket detail + live progress + review    | FE-005, FE-006, FE-007 | see below                                 |
+| `/kb`               | Knowledge base                            | FE-008                 | `/api/kb/articles[/{id}]`                 |
+| `/dashboard`        | Analytics                                 | FE-009                 | `GET /api/analytics/summary`              |
+| `/users`            | Users (sheet for add / edit)              | FE-017                 | `/api/users[/{id}]`, `GET /api/roles`     |
+| `/roles`            | Roles                                     | FE-018                 | `GET /api/roles`                          |
+| `/roles/:id`        | Role editor with the rights grid          | FE-018                 | `/api/roles/{id}`, `GET /api/permissions` |
 
-Sidebar: Dashboard, Tickets, New ticket, Knowledge base; each item shows only with its right (`dashboard.view`,
-`tickets.view`, `tickets.create`, `kb.view`). Every `_admin` route needs a session (`GET /api/auth/me`), else it
-redirects to `/login?redirectTo=<page>`. A page whose right (`handle.permission`) the user lacks, or an API 403,
+Sidebar: Dashboard, Tickets, New ticket, Knowledge base, then the parent menu "Roles & permissions" (Users, Roles); each item shows
+only with its right (`dashboard.view`, `tickets.view`, `tickets.create`, `kb.view`, `users.view`, `roles.view`). Every `_admin` route needs a session (`GET /api/auth/me`), else it
+redirects to `/login?redirectTo=<page>`; a user with `must_change_password` goes to `/set-password` first. A page whose right (`handle.permission`) the user lacks, or an API 403,
 shows "No access". Other errors inside the shell show `RouteErrorBoundary` ("not found", or the server message +
 request id + "Try again"). Topbar: user menu (name, email, role, Change password, Log out).
 
@@ -42,6 +46,13 @@ request id + "Try again"). Topbar: user menu (name, email, role, Change password
 - Forgot: email, then the server's neutral "check your email" message (same answer for any email).
 - Reset: new password (8-15 chars, upper, lower, number, special; live checklist) + confirm. Bad or used token:
   "link expired" state with a link to request a new one. Success: confirmation, then login after 2.5 s.
+
+**Set your password** (`/set-password`, auth layout, first login)
+
+- Only for a signed-in user with `must_change_password` (an admin set the password); others go to login or
+  `/dashboard`. Temporary password from the email, new password (checklist), confirm. Success: log out, "Password
+  changed", then login with the new password (the server sends the welcome email). "Log out" button.
+  `INVALID_CURRENT_PASSWORD` on the temporary password field.
 
 **Change password** (`/account/password`, in the shell)
 
@@ -95,6 +106,29 @@ Below `lg` the right column stacks under the left one.
 - Range in the URL (`?range=<preset>&from&to`); a URL without valid dates is replaced by the last 30 days.
 - All numbers come from the server (no UI maths). No tickets in the range: zeros + "No data yet".
 
+**Users** (`/users`)
+
+- Columns: name + email (avatar), role, status (Active / Inactive), last login (relative, "Never"). Sort: name,
+  last login. Search `q` (name or email), filters role and status; all in the URL.
+- Add / Edit in `EntitySheet`: name, email, role (Super Admin offered only to a Super Admin), then (add) the
+  "Generate a password" switch or a typed first password with the live checklist, or (edit) the active switch
+  (disabled for your own account). The login details are emailed. Delete with `ConfirmDialog`.
+- Status column also shows "Password not set yet" while `must_change_password` is true.
+- Reset password (key icon, Super Admin only, not on your own or an inactive row): `EntitySheet` with the same
+  generate / type choice (generate by default); `POST /api/users/{id}/reset-password`, toast "We emailed the new
+  password to ...".
+- Buttons by right: `users.create`, `users.edit`, `users.delete`. Errors: `DUPLICATE_EMAIL` on email;
+  `LAST_SUPER_ADMIN`, `CANNOT_CHANGE_SELF`, `USER_INACTIVE`, `FORBIDDEN` as toasts.
+
+**Roles** (`/roles`, `/roles/:id`)
+
+- The roles are a fixed, predefined set: no add, no delete. List: name (plain text) + "System" badge for Super
+  Admin, description, Edit button (`roles.edit`, not for Super Admin) that opens the editor.
+- Editor: name (2-50), description (max 200), rights grid (rows = modules, columns = rights from
+  `GET /api/permissions`, "-" where a module lacks a right, "All" per row). Note: changes reach users within 15 min.
+- Super Admin and users without `roles.edit` see it read-only. Errors: `DUPLICATE_ROLE_NAME` on name;
+  `SYSTEM_ROLE_LOCKED` as a toast.
+
 ## Labels and tones
 
 Source: `app/shared/constants/status.ts` (typed `Record<Enum, ...>`). Tones: danger = act now, warning = needs a
@@ -125,10 +159,13 @@ get, delete. Points to settle with the backend before the screens that need them
 
 ## Files
 
-- Routes `app/routes/_admin.*.tsx`, `app/routes/_auth.*.tsx`; pages `app/modules/{auth,tickets,kb,dashboard}/pages/`.
+- Routes `app/routes/_admin.*.tsx`, `app/routes/_auth.*.tsx`; pages
+  `app/modules/{auth,tickets,kb,dashboard,users,roles}/pages/`.
 - `app/shared/lib/api.ts`, `api-types.ts`; `app/shared/constants/{status,nav,app}.ts`.
 
 ## Changelog
 
 - 2026-12-14: Screen map, labels / tones and contract check (FE-001); shell routes in place (FE-003).
 - 2026-12-14: Auth screens, session guard, rights per page / nav, dashboard on real data (FE-015, FE-016, FE-009).
+- 2026-12-14: Users and roles screens (FE-017, FE-018).
+- 2026-12-14: Generated first password, Super Admin password reset, `/set-password` first-login screen.

@@ -31,8 +31,10 @@ class ResetEmail:
 
 
 def _set_password(user: User, new_password: str) -> None:
+    """The user chose this password themselves, so no forced change is pending any more."""
     user.password_hash = hash_password(new_password)
     user.password_changed_at = utc_now()
+    user.must_change_password = False
 
 
 def change_password(
@@ -41,7 +43,7 @@ def change_password(
     current_password: str,
     new_password: str,
     current_refresh_token: str | None,
-) -> None:
+) -> bool:
     """Change the logged-in user's password and log out their other sessions.
 
     @author Hardiksinh Rajput
@@ -49,6 +51,8 @@ def change_password(
     @since 2026-12-14
     @updated 2026-12-14
     @description 400 INVALID_CURRENT_PASSWORD, 422 when the new password equals the current one.
+    Clears the forced change flag. Returns True for the very first change of a new account (the
+    route then sends the welcome email).
     """
     if not verify_password(current_password, user.password_hash):
         raise AppError(
@@ -63,10 +67,13 @@ def change_password(
             # pragma: allowlist nextline secret
             field_errors={"new_password": "New password must be different from the current one."},
         )
+    # A new account has never had its password changed; an admin reset sets the date.
+    first_change = user.must_change_password and user.password_changed_at is None
     _set_password(user, new_password)
     keep = hash_token(current_refresh_token) if current_refresh_token else None
     revoke_sessions(db, user.id, keep_token_hash=keep)
     db.commit()
+    return first_change
 
 
 def forgot_password(db: Session, email: str) -> ResetEmail | None:
@@ -122,7 +129,8 @@ def reset_password(db: Session, token: str, new_password: str) -> None:
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
     @updated 2026-12-14
-    @description 400 INVALID_RESET_TOKEN for an unknown, used or expired token.
+    @description 400 INVALID_RESET_TOKEN for an unknown, used or expired token. Also clears a
+    pending forced change (the user chose this password).
     """
     stored = db.scalar(
         select(PasswordResetToken).where(PasswordResetToken.token_hash == hash_token(token))

@@ -5,8 +5,11 @@ import type { CurrentUser, PermissionKey } from '~/shared/lib/api-types';
 /** Route id of the sidebar shell (`app/routes/_admin.tsx`); its loader returns the `CurrentUser`. */
 export const ADMIN_ROUTE_ID = 'routes/_admin';
 
+/** First-login screen: a user whose password an admin set must choose their own here first. */
+export const SET_PASSWORD_PATH = '/set-password';
+
 // Screens outside the shell: never a target after login (would loop back to the form).
-const AUTH_PATHS = ['/login', '/forgot-password', '/reset-password'];
+const AUTH_PATHS = ['/login', '/forgot-password', '/reset-password', SET_PASSWORD_PATH];
 
 /**
  * @author Hardiksinh Rajput

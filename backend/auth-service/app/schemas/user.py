@@ -12,22 +12,41 @@ from app.schemas.role import RoleBrief
 MAX_DB_INT = 2_147_483_647
 
 
-class UserCreate(BaseModel):
+class PasswordChoice(BaseModel):
+    """A password typed by the admin, or `generate_password: true` to let the server make one.
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-14
+    @updated 2026-12-14
+    @description Send exactly one of the two; the service answers 422 on `password` otherwise.
+    Either way the password is emailed to the user, who must change it at the next login.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    password: NewPassword | None = None
+    generate_password: bool = False
+
+
+class UserCreate(PasswordChoice):
     """Body of `POST /api/users`.
 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
     @updated 2026-12-14
-    @description New user with a role and a first password that passes the policy.
+    @description New user with a role and a first password (typed or generated, see
+    `PasswordChoice`).
     """
-
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     name: str = Field(min_length=1, max_length=120)
     email: Email
     role_id: int = Field(ge=1, le=MAX_DB_INT)
-    password: NewPassword
+
+
+class AdminPasswordReset(PasswordChoice):
+    """Body of `POST /api/users/{id}/reset-password` (Super Admin only)."""
 
 
 class UserUpdate(BaseModel):
@@ -81,13 +100,15 @@ class UserOut(BaseSchema):
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
     @updated 2026-12-14
-    @description Profile, role and activity dates.
+    @description Profile, role, activity dates and whether the first password change is still
+    pending.
     """
 
     id: int
     name: str
     email: str
     is_active: bool
+    must_change_password: bool
     role: RoleBrief
     last_login_at: datetime | None
     created_at: datetime

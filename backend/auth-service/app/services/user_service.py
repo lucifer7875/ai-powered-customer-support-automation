@@ -1,19 +1,29 @@
-"""Users: list, create, edit, delete, with the Super Admin safety rules."""
+"""Users: list, create, edit, delete and admin password reset, with the Super Admin safety rules."""
 
 from typing import Any
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.exceptions import ConflictError, ForbiddenError, ValidationError
+from app.core.password_policy import generate_password
 from app.core.security import hash_password
 from app.models.role import Role
+from app.models.token import PasswordResetToken
 from app.models.user import User
 from app.schemas.common import SortOrder
-from app.schemas.user import UserCreate, UserListQuery, UserSort, UserUpdate
+from app.schemas.user import (
+    AdminPasswordReset,
+    PasswordChoice,
+    UserCreate,
+    UserListQuery,
+    UserSort,
+    UserUpdate,
+)
 from app.services.session_tokens import revoke_sessions
 from app.utils.db import get_or_404
 from app.utils.pagination import PageParams, paginate
+from app.utils.time import utc_now
 
 _SORT_COLUMNS = {
     UserSort.NAME: User.name,
@@ -99,25 +109,50 @@ def _ensure_other_super_admin(db: Session, target: User) -> None:
         raise ConflictError("At least one active Super Admin must remain.", code="LAST_SUPER_ADMIN")
 
 
-def create_user(db: Session, data: UserCreate, actor: User) -> User:
-    """New active user with a hashed password.
+def _chosen_password(data: PasswordChoice) -> str:
+    """The typed password, or a generated one; 422 on `password` unless exactly one was chosen."""
+    if data.generate_password and data.password:
+        raise ValidationError(
+            "Type a password or generate one, not both.",
+            # pragma: allowlist nextline secret
+            field_errors={"password": "Leave the password empty when it is generated."},
+        )
+    if data.generate_password:
+        return generate_password()
+    if not data.password:
+        raise ValidationError(
+            "Enter a password or generate one.",
+            # pragma: allowlist nextline secret
+            field_errors={"password": "Enter a password or choose to generate one."},
+        )
+    return data.password
+
+
+def create_user(db: Session, data: UserCreate, actor: User) -> tuple[User, str]:
+    """New active user who must change the password at the first login.
 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
     @updated 2026-12-14
-    @description 409 DUPLICATE_EMAIL, 422 unknown role, 403 when a non Super Admin assigns the
-    Super Admin role.
+    @description Returns the user and the plain first password (typed or generated) for the login
+    email; only its hash is stored. 409 DUPLICATE_EMAIL, 422 unknown role or no password choice,
+    403 when a non Super Admin assigns the Super Admin role.
     """
     _check_unique_email(db, data.email)
     role = _load_role(db, data.role_id, actor)
+    password = _chosen_password(data)
     user = User(
-        name=data.name, email=data.email, password_hash=hash_password(data.password), role=role
+        name=data.name,
+        email=data.email,
+        password_hash=hash_password(password),
+        role=role,
+        must_change_password=True,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
-    return user
+    return user, password
 
 
 def update_user(db: Session, user_id: int, data: UserUpdate, actor: User) -> User:
@@ -171,3 +206,46 @@ def delete_user(db: Session, user_id: int, actor: User) -> None:
         _ensure_other_super_admin(db, user)
     db.delete(user)
     db.commit()
+
+
+def reset_user_password(
+    db: Session, user_id: int, data: AdminPasswordReset, actor: User
+) -> tuple[User, str]:
+    """A Super Admin sets a new temporary password for another user; returns it for the email.
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-14
+    @updated 2026-12-14
+    @description 403 unless the actor is a Super Admin, 409 CANNOT_CHANGE_SELF (use Change
+    password instead), 409 USER_INACTIVE (turn the account on first). Ends the user's
+    sessions, clears the lockout, cancels open reset links and makes them choose their own
+    password at the next login.
+    """
+    if not actor.role.is_system:
+        raise ForbiddenError("Only a Super Admin can reset another user's password.")
+    user = get_user(db, user_id)
+    if user.id == actor.id:
+        raise ConflictError("Use Change password for your own account.", code="CANNOT_CHANGE_SELF")
+    if not user.is_active:
+        raise ConflictError(
+            "This account is inactive. Turn it on before resetting the password.",
+            code="USER_INACTIVE",
+        )
+    password = _chosen_password(data)
+    now = utc_now()
+    user.password_hash = hash_password(password)
+    user.password_changed_at = now
+    user.must_change_password = True
+    user.failed_login_count = 0
+    user.locked_until = None
+    # An old "forgot password" link must not undo this reset.
+    db.execute(
+        update(PasswordResetToken)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None))
+        .values(used_at=now)
+    )
+    revoke_sessions(db, user.id)
+    db.commit()
+    db.refresh(user)
+    return user, password

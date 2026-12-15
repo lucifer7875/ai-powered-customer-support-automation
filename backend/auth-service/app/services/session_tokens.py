@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.core.security import create_access_token, hash_token, new_opaque_token
 from app.models.token import RefreshToken
 from app.models.user import User
-from app.services.access import permission_keys_for
+from app.services.access import user_permission_keys
 from app.utils.time import utc_now
 
 
@@ -23,7 +23,7 @@ class SessionTokens:
 
 
 def issue_session(db: Session, user: User) -> SessionTokens:
-    """New access token (current role rights) and a new stored refresh token.
+    """New access token (current rights, none while a password change is pending) and refresh token.
 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
@@ -39,7 +39,7 @@ def issue_session(db: Session, user: User) -> SessionTokens:
             expires_at=utc_now() + timedelta(days=settings.refresh_token_days),
         )
     )
-    access_token = create_access_token(user.id, user.role.name, permission_keys_for(user.role))
+    access_token = create_access_token(user.id, user.role.name, user_permission_keys(user))
     return SessionTokens(access_token=access_token, refresh_token=refresh_token)
 
 

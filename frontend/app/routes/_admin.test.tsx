@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useLocation } from 'react-router';
 
@@ -65,6 +66,8 @@ function renderShell(entry: string, extraRoutes: ChildRoute[] = []) {
         ],
       },
       { path: '/login', Component: LoginProbe },
+      // Same probe: shows that the guard sent a first-login user to choose a password.
+      { path: '/set-password', Component: LoginProbe },
     ],
     entry,
   );
@@ -206,6 +209,37 @@ describe('_admin › login guard and rights', () => {
     expect(screen.queryByRole('link', { name: 'New ticket' })).not.toBeInTheDocument();
   });
 
+  it('should group Users and Roles under "Roles & permissions" below Knowledge base', async () => {
+    loginAs();
+    renderShell('/tickets');
+
+    const parent = await screen.findByRole('button', { name: 'Roles & permissions' });
+    const kb = navLink('Knowledge base');
+    // Below Knowledge base in the sidebar.
+    const position = kb?.compareDocumentPosition(parent) ?? 0;
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(parent);
+    expect(await screen.findByRole('link', { name: 'Users' })).toHaveAttribute('href', '/users');
+    expect(screen.getByRole('link', { name: 'Roles' })).toHaveAttribute('href', '/roles');
+  });
+
+  it('should hide "Roles & permissions" when the role has neither right (Viewer)', async () => {
+    loginAs(VIEWER_PERMISSIONS);
+    renderShell('/tickets');
+
+    await screen.findByRole('heading', { name: 'Tickets', level: 1 });
+    expect(screen.queryByRole('button', { name: 'Roles & permissions' })).not.toBeInTheDocument();
+  });
+
+  it('should show only the children the role may open', async () => {
+    loginAs([...VIEWER_PERMISSIONS, 'users.view']);
+    renderShell('/tickets');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Roles & permissions' }));
+    expect(await screen.findByRole('link', { name: 'Users' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Roles' })).not.toBeInTheDocument();
+  });
+
   it('should show "No access" for a page whose right the role lacks', async () => {
     loginAs(VIEWER_PERMISSIONS);
 
@@ -226,6 +260,18 @@ describe('_admin › login guard and rights', () => {
     renderShell('/dashboard?range=7d&from=2026-12-08&to=2026-12-14');
 
     expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument();
+  });
+});
+
+describe('_admin › first login', () => {
+  it('should send a user whose password an admin set to /set-password first', async () => {
+    server.use(meHandler({ ...makeUser([]), must_change_password: true }));
+
+    renderShell('/tickets');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Login probe /set-password' }),
+    ).toBeInTheDocument();
   });
 });
 

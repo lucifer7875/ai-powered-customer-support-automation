@@ -27,6 +27,7 @@ import {
 import { APP } from '~/shared/constants/app';
 import { useAuth } from '~/shared/hooks/use-auth';
 import { FOOTER_NAV_ITEMS, NAV_ITEMS, type NavItem, type NavLeaf } from '~/shared/constants/nav';
+import type { PermissionKey } from '~/shared/lib/api-types';
 
 const matches = (pathname: string, to: string) =>
   pathname === to || (to !== '/' && pathname.startsWith(`${to}/`));
@@ -97,6 +98,25 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
 }
 
 /**
+ * Items the user may see: each item and each child needs its right; a parent menu stays only while
+ * at least one of its children is left.
+ */
+function visibleItems(items: NavItem[], can: (permission: PermissionKey) => boolean): NavItem[] {
+  const allowed = (leaf: NavLeaf) => !leaf.permission || can(leaf.permission);
+  const visible: NavItem[] = [];
+  for (const item of items) {
+    if (!allowed(item)) continue;
+    if (!item.children) {
+      visible.push(item);
+      continue;
+    }
+    const children = item.children.filter(allowed);
+    if (children.length > 0) visible.push({ ...item, children });
+  }
+  return visible;
+}
+
+/**
  * App sidebar from `NAV_ITEMS` / `FOOTER_NAV_ITEMS`; collapses to icons.
  *
  * @author
@@ -104,14 +124,14 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
  * @since
  * @updated 2026-12-14
  * @description Sidebar nav; only the most specific matching link is active
- * (`/tickets/new` lights up "New ticket", not also "Tickets"). Items whose right the user lacks
- * are hidden.
+ * (`/tickets/new` lights up "New ticket", not also "Tickets"). Items and parent-menu children whose
+ * right the user lacks are hidden; a parent menu with no visible child is hidden too.
  */
 export function AppSidebar() {
   const { pathname } = useLocation();
   const { can } = useAuth();
-  const navItems = NAV_ITEMS.filter((item) => !item.permission || can(item.permission));
-  const footerItems = FOOTER_NAV_ITEMS.filter((item) => !item.permission || can(item.permission));
+  const navItems = visibleItems(NAV_ITEMS, can);
+  const footerItems = visibleItems(FOOTER_NAV_ITEMS, can);
   // One active link across the menu and the footer.
   const activeTo = activeChild(pathname, [...navItems, ...footerItems])?.to;
 

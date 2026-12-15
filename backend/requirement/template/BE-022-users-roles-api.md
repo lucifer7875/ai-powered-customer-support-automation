@@ -63,6 +63,20 @@ CRUD for users and roles with the safety rules that keep at least one Super Admi
 
 - pytest API tests for each rule and error code.
 
+## Changed during build
+
+- Phase 6 (FE-017): `GET /api/roles` also passes with `users.view`, `users.create` or `users.edit`, so a role
+  that manages users but not roles still gets the role picker. `GET /api/roles/{id}` and every change stay
+  `roles.*` only (`require_any_permission` in `app/api/deps.py`).
+- Phase 6 (Hardik's call): roles are a fixed set. `POST /api/roles` and `DELETE /api/roles/{id}` were removed
+  (405), and with them the rights `roles.create` / `roles.delete` and the `ROLE_IN_USE` error. The seed now also
+  deletes permissions that are no longer in code, so existing databases lose those two rows on the next start.
+- Phase 6 review (Hardik): `POST /api/users` takes a typed `password` or `generate_password: true` and emails the
+  login details; new column `users.must_change_password` (migration `b7c41e2f9a10`) gives the user no rights until
+  they change the password (welcome email on the first change). New `POST /api/users/{id}/reset-password` (Super
+  Admin only, 409 `CANNOT_CHANGE_SELF` / `USER_INACTIVE`) emails a new temporary password. Branded HTML email
+  templates with a copyright footer; SMTP SSL (`SMTP_USE_SSL`, port 465) for Gmail.
+
 ## Definition of done
 
 - [ ] Acceptance criteria met

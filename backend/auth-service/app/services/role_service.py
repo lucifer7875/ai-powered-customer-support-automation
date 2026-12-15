@@ -1,4 +1,4 @@
-"""Roles: list, create, edit, delete; plus the fixed permissions grid."""
+"""Roles: list and edit (the roles themselves are fixed by the seed); plus the permissions grid."""
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -67,24 +67,6 @@ def _load_permissions(db: Session, keys: list[str]) -> list[Permission]:
     return list(found)
 
 
-def create_role(db: Session, data: RoleIn) -> Role:
-    """New editable role (never a system role).
-
-    @author Hardiksinh Rajput
-    @maintainer Hardiksinh Rajput
-    @since 2026-12-14
-    @updated 2026-12-14
-    @description 409 DUPLICATE_ROLE_NAME, 422 for unknown permission keys.
-    """
-    _check_unique_name(db, data.name)
-    role = Role(name=data.name, description=data.description, is_system=False)
-    role.permissions = _load_permissions(db, data.permissions)
-    db.add(role)
-    db.commit()
-    db.refresh(role)
-    return role
-
-
 def update_role(db: Session, role_id: int, data: RoleIn) -> Role:
     """Rename a role or change its rights; users get the new rights at their next refresh.
 
@@ -104,26 +86,6 @@ def update_role(db: Session, role_id: int, data: RoleIn) -> Role:
     db.commit()
     db.refresh(role)
     return role
-
-
-def delete_role(db: Session, role_id: int) -> None:
-    """Delete a role that no user has.
-
-    @author Hardiksinh Rajput
-    @maintainer Hardiksinh Rajput
-    @since 2026-12-14
-    @updated 2026-12-14
-    @description 409 SYSTEM_ROLE_LOCKED for Super Admin, 409 ROLE_IN_USE while users have it.
-    """
-    role = get_role(db, role_id)
-    if role.is_system:
-        raise ConflictError(_LOCKED, code="SYSTEM_ROLE_LOCKED")
-    if _user_count(db, role.id) > 0:
-        raise ConflictError(
-            "This role still has users. Move them to another role first.", code="ROLE_IN_USE"
-        )
-    db.delete(role)
-    db.commit()
 
 
 def permission_modules() -> list[PermissionModuleOut]:

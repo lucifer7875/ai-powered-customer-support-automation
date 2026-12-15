@@ -11,7 +11,7 @@
 | Estimate        | 4 h                                                       |
 | Actual          | -                                                         |
 | Owner           | Hardik Rajput                                             |
-| Status          | Not Started                                               |
+| Status          | Done                                                      |
 | Depends on      | FE-016, BE-022                                            |
 | Blocks          | -                                                         |
 
@@ -48,6 +48,19 @@ A users screen for admins with the same list and form patterns as the rest of th
 ## Test plan
 
 - Vitest + MSW: list states, form validation, error codes, buttons per permission.
+
+## Changed during build
+
+- `GET /api/roles` (role filter + role picker) now also passes with `users.view` / `users.create` /
+  `users.edit` (auth service change, BE-022 note), so a user admin without `roles.view` can still pick a role.
+- The active switch is disabled for your own account (the server answers `CANNOT_CHANGE_SELF` anyway).
+- Sort: name and last login (the API also sorts by email and created date).
+- New shared helpers: `toListParams` (URL names `pageSize` / `dir` to API `page_size` / `order`) and
+  `useDeleteConfirm` (delete + confirm + reload).
+- Sidebar: under the "Roles & permissions" parent menu, below Knowledge base.
+- Review (Hardik): Add user offers "Generate a password" or a typed one; the login details are emailed. A user whose
+  password an admin set must choose their own at `/set-password` on the first login, then logs in again (welcome
+  email). A Super Admin can reset a user's password (generated or typed) from the list; the new one is emailed.
 
 ## Definition of done
 

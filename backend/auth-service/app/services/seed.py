@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.password_policy import password_problems
-from app.core.permissions import MODULES, RIGHT_LABELS, permission_key
+from app.core.permissions import MODULES, RIGHT_LABELS, all_permission_keys, permission_key
 from app.core.security import hash_password
 from app.models.role import Permission, Role
 from app.models.user import User
@@ -25,7 +25,8 @@ _email_adapter = TypeAdapter(Email)
 
 SUPER_ADMIN_ROLE = "Super Admin"
 
-# Created once, on the first run only; admins may edit or delete them afterwards.
+# Created once, on the first run only. Roles are a fixed set: admins may edit their rights, but
+# roles are never added or deleted through the API.
 DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
     "Support Manager": (
         "Runs the support team: tickets, knowledge base and dashboard.",
@@ -48,8 +49,14 @@ DEFAULT_ROLES: dict[str, tuple[str, list[str]]] = {
 
 
 def _sync_permissions(db: Session) -> dict[str, Permission]:
-    """Insert permissions that are in code but not yet in the database."""
+    """Make the permissions table match the code: insert new keys, delete removed ones."""
     existing = {permission.key: permission for permission in db.scalars(select(Permission))}
+    wanted = set(all_permission_keys())
+    for key in list(existing):
+        if key not in wanted:
+            # Removed from code (e.g. roles.create): role links go with it (ON DELETE CASCADE).
+            db.delete(existing.pop(key))
+            logger.info("Removed permission %s (no longer in code)", key)
     for module in MODULES:
         for right in module.rights:
             key = permission_key(module.key, right)

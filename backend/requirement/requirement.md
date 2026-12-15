@@ -94,7 +94,7 @@ Modules and rights are predefined in code; roles are editable sets of rights. Pe
 | `kb` | `view`, `create`, `edit`, `delete` |
 | `dashboard` | `view` |
 | `users` | `view`, `create`, `edit`, `delete` |
-| `roles` | `view`, `create`, `edit`, `delete` |
+| `roles` | `view`, `edit` (fixed set of roles, no add / delete; changed in Phase 6) |
 
 | Role | Rights | Editable |
 | --- | --- | --- |
@@ -170,8 +170,8 @@ Every ticket service endpoint except `/health` needs a valid token and the right
 | POST | `/api/auth/reset-password` | `{ token, new_password }`; 400 `INVALID_RESET_TOKEN` | BE-021 |
 | GET / POST | `/api/users` | List (`q`, `role_id`, `is_active`, paging) / create; 409 `DUPLICATE_EMAIL` | BE-022 |
 | GET / PUT / DELETE | `/api/users/{id}` | Detail / update / delete; 409 `LAST_SUPER_ADMIN`, `CANNOT_CHANGE_SELF` | BE-022 |
-| GET / POST | `/api/roles` | List (with user count) / create; 409 `DUPLICATE_ROLE_NAME` | BE-022 |
-| GET / PUT / DELETE | `/api/roles/{id}` | Detail / update / delete; 409 `SYSTEM_ROLE_LOCKED`, `ROLE_IN_USE` | BE-022 |
+| GET | `/api/roles` | List (with user count; also readable with `users.view` / `create` / `edit`) | BE-022 |
+| GET / PUT | `/api/roles/{id}` | Detail / update; 409 `SYSTEM_ROLE_LOCKED`, `DUPLICATE_ROLE_NAME` (roles are never added or deleted) | BE-022 |
 | GET | `/api/permissions` | Predefined modules and rights | BE-022 |
 
 ## 7. Configuration (`.env`, never committed)

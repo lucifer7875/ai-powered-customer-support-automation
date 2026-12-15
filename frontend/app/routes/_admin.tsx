@@ -8,7 +8,7 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '~/shared/componen
 import { UserMenu } from '~/shared/components/user-menu';
 import { isRouteHandle } from '~/shared/constants/route-handle';
 import { useAuth } from '~/shared/hooks/use-auth';
-import { getCurrentUser, loginHref } from '~/shared/lib/auth';
+import { getCurrentUser, loginHref, SET_PASSWORD_PATH } from '~/shared/lib/auth';
 import { parseError } from '~/shared/lib/errors';
 
 /**
@@ -17,11 +17,13 @@ import { parseError } from '~/shared/lib/errors';
  * @since 2026-12-14
  * @updated 2026-12-14
  * @description Loads the logged-in user for every page in the shell (`useAuth()`). No session (401,
- * after one refresh try) goes to `/login?redirectTo=<this page>`. Runs in the browser only.
+ * after one refresh try) goes to `/login?redirectTo=<this page>`; a pending first-login password
+ * change goes to `/set-password`. Runs in the browser only.
  */
 export async function clientLoader({ request }: { request: Request }) {
+  let user;
   try {
-    return await getCurrentUser(request.signal);
+    user = await getCurrentUser(request.signal);
   } catch (error) {
     if (parseError(error).code === 'UNAUTHENTICATED') {
       const url = new URL(request.url);
@@ -29,6 +31,9 @@ export async function clientLoader({ request }: { request: Request }) {
     }
     throw error;
   }
+  // An admin set this password (new account or reset): the user chooses their own first.
+  if (user.must_change_password) throw redirect(SET_PASSWORD_PATH);
+  return user;
 }
 
 // Browsers without View Transitions re-key the content so it fades in on every route change.

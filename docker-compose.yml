@@ -73,7 +73,8 @@ services:
         condition: service_healthy
     restart: "no"
 
-  # Local email catcher: the auth service sends reset emails here. Web UI: http://localhost:8025
+  # Local email catcher: the auth service sends its emails here unless the root .env sets SMTP_*.
+  # Web UI: http://localhost:8025
   mailpit:
     image: axllent/mailpit:v1.29
     ports:
@@ -99,8 +100,15 @@ services:
       SUPERADMIN_NAME: ${SUPERADMIN_NAME:-Super Admin}
       SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-hardik.rajput@devitpl.com}
       SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-Admin@123}
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
+      # Email: Mailpit by default. Set the SMTP_* keys in the root .env to send real email
+      # (e.g. Gmail: smtp.gmail.com, port 465, SMTP_USE_SSL=true, an app password).
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-false}
+      SMTP_FROM: ${SMTP_FROM:-SupportDesk <no-reply@supportdesk.local>}
       FRONTEND_URL: http://localhost:5173
     # Migrate, seed roles / permissions / first Super Admin, then run with auto-reload.
     command: >

@@ -16,6 +16,22 @@ def test_roles_need_login_and_the_right(client, login, make_user):
     assert login("agent@example.com").get("/api/roles").status_code == 403
 
 
+def test_user_admins_can_list_roles_but_not_open_one(login, seeded, make_user):
+    agent = _role(seeded, "Support Agent")
+    edited = login().put(
+        f"/api/roles/{agent.id}",
+        json={"name": "Support Agent", "permissions": ["users.view", "users.create"]},
+    )
+    assert edited.status_code == 200
+    make_user("useradmin@example.com", "Support Agent")
+
+    client = login("useradmin@example.com")
+
+    # The role list feeds the user form's role picker; the role itself stays roles.view only.
+    assert client.get("/api/roles").status_code == 200
+    assert client.get(f"/api/roles/{agent.id}").status_code == 403
+
+
 def test_list_roles_with_counts_and_keys(login, make_user):
     make_user("viewer@example.com", "Viewer")
 
@@ -41,32 +57,33 @@ def test_get_role_and_404(login, seeded):
     assert client.get("/api/roles/999").status_code == 404
 
 
-def test_create_role(login):
-    response = login().post(
-        "/api/roles",
-        json={"name": " Auditor ", "description": "Reads tickets", "permissions": ["tickets.view"]},
-    )
-
-    assert response.status_code == 201
-    body = response.json()
-    assert body["name"] == "Auditor"
-    assert body["is_system"] is False
-    assert body["permissions"] == ["tickets.view"]
-    assert body["user_count"] == 0
-
-
-def test_create_role_validation(login):
+def test_roles_cannot_be_added_or_deleted(login, seeded):
     client = login()
 
-    duplicate = client.post("/api/roles", json={"name": "viewer", "permissions": []})
-    unknown = client.post("/api/roles", json={"name": "Odd", "permissions": ["tickets.fly"]})
-    system = client.post("/api/roles", json={"name": "Odd", "is_system": True})
+    added = client.post("/api/roles", json={"name": "Auditor", "permissions": []})
+    deleted = client.delete(f"/api/roles/{_role(seeded, 'Viewer').id}")
+
+    # Roles are a fixed set: the endpoints don't exist.
+    assert added.status_code == 405
+    assert deleted.status_code == 405
+    assert _role(seeded, "Viewer") is not None
+
+
+def test_update_role_validation(login, seeded):
+    client = login()
+    viewer_id = _role(seeded, "Viewer").id
+
+    duplicate = client.put(f"/api/roles/{viewer_id}", json={"name": "support agent"})
+    unknown = client.put(
+        f"/api/roles/{viewer_id}", json={"name": "Viewer", "permissions": ["roles.delete"]}
+    )
+    system = client.put(f"/api/roles/{viewer_id}", json={"name": "Viewer", "is_system": True})
 
     assert duplicate.status_code == 409
     assert duplicate.json()["code"] == "DUPLICATE_ROLE_NAME"
     assert "name" in duplicate.json()["field_errors"]
     assert unknown.status_code == 422
-    assert "tickets.fly" in unknown.json()["field_errors"]["permissions"]
+    assert "roles.delete" in unknown.json()["field_errors"]["permissions"]
     assert system.status_code == 422
 
 
@@ -94,21 +111,9 @@ def test_super_admin_role_is_locked(login, seeded):
     super_id = _role(seeded, "Super Admin").id
 
     edit = client.put(f"/api/roles/{super_id}", json={"name": "Boss", "permissions": []})
-    delete = client.delete(f"/api/roles/{super_id}")
 
-    assert edit.json()["code"] == delete.json()["code"] == "SYSTEM_ROLE_LOCKED"
-
-
-def test_delete_role(login, seeded, make_user):
-    client = login()
-    make_user("viewer@example.com", "Viewer")
-
-    in_use = client.delete(f"/api/roles/{_role(seeded, 'Viewer').id}")
-    free = client.delete(f"/api/roles/{_role(seeded, 'Support Manager').id}")
-
-    assert in_use.status_code == 409 and in_use.json()["code"] == "ROLE_IN_USE"
-    assert free.status_code == 204
-    assert _role(seeded, "Support Manager") is None
+    assert edit.status_code == 409
+    assert edit.json()["code"] == "SYSTEM_ROLE_LOCKED"
 
 
 def test_permissions_grid_for_any_logged_in_user(client, login, make_user):

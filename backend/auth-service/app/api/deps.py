@@ -65,3 +65,22 @@ def require_permission(key: str) -> Callable[[User], User]:
         return user
 
     return check
+
+
+def require_any_permission(*keys: str) -> Callable[[User], User]:
+    """Dependency factory like `require_permission`, passing when the role has any of `keys`.
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-14
+    @updated 2026-12-14
+    @description Used where one screen needs data owned by another module, e.g. the user form's
+    role picker reads `GET /api/roles` with `users.view` / `users.create` / `users.edit`.
+    """
+
+    def check(user: CurrentUser) -> User:
+        if not any(has_permission(user, key) for key in keys):
+            raise ForbiddenError("You don't have permission to do this.")
+        return user
+
+    return check
