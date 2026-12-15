@@ -12,6 +12,28 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  // Pre-bundle every runtime package when the dev server starts. Otherwise Vite finds some only
+  // when a page first imports them, rebuilds its bundle and reloads; an open tab can then mix old
+  // and new chunks, load React twice and crash with "Cannot read properties of null (useContext)".
+  optimizeDeps: {
+    include: [
+      'class-variance-authority',
+      'cn',
+      'date-fns',
+      'lucide-react',
+      'radix-ui',
+      'react',
+      'react-data-table-component',
+      'react-day-picker',
+      'react-dom',
+      'react-dom/client',
+      'react-easy-crop',
+      'react-hook-form',
+      'react-router',
+      'recharts',
+      'sonner',
+    ],
+  },
   server: {
     // First match wins: the auth service paths come before the catch-all `/api`.
     proxy: {
