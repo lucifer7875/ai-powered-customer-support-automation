@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from app.api.deps import get_current_user
-from app.api.routes import analytics, tickets
+from app.api.routes import analytics, kb, tickets
 from app.core.config import settings
 from app.schemas.common import ErrorResponse
 
@@ -26,3 +26,4 @@ api_router = APIRouter(
 )
 api_router.include_router(tickets.router, prefix="/tickets", tags=["tickets"])
 api_router.include_router(analytics.router, prefix="/analytics", tags=["analytics"])
+api_router.include_router(kb.router, prefix="/kb", tags=["knowledge base"])

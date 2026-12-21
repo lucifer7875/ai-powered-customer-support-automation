@@ -25,18 +25,18 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 3 | Auth service | BE-018, BE-019, BE-020, BE-021, BE-022 | auth ext. | M1b (backend) | `feat/phase-3-auth-service` | #4 | Done |
 | 4 | Protect ticket service + analytics API | BE-023, BE-013 (moved from Phase 10) | auth ext. | M1b (backend) | `feat/phase-4-protect-tickets` | #4 | Done |
 | 5 | Theme + auth screens + dashboard | FE-014, FE-015, FE-016, FE-009 (moved from Phase 10) | auth ext. | M1b (UI) | `feat/phase-5-auth-ui` | #5 | Done |
-| 6 | Users + roles UI | FE-017, FE-018 | auth ext. | M1b | `feat/phase-6-users-roles-ui` | - | Ready for review |
-| 7 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-7-ai-agents` | - | Not started |
+| 6 | Users + roles UI | FE-017, FE-018 | auth ext. | M1b | `feat/phase-6-users-roles-ui` | #6 | Done |
+| 7 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-7-ai-agents` | - | Ready for review |
 | 8 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-8-pipeline-apis` | - | Not started |
 | 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | - | Not started |
 | 10 | KB UI | FE-008 (BE-013 done in Phase 4, FE-009 in Phase 5) | 15-16 | M3 | `feat/phase-10-kb-analytics` | - | Not started |
 | 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Not started |
 | 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Not started |
 
-**Current phase:** Phase 6 ready for review on `feat/phase-6-users-roles-ui` (based on Phase 5 `1821a6d`, already in
-`main`; uncommitted, waiting for Hardik's OK to commit). Phase 7 (AI agents) waits for "go" and the LLM provider pick.
-Phases 0 to 5 are done (PR #1, #2, #3, #4, #5; Phase 2 and the auth requirements were merged together in PR #3,
-Phases 3 and 4 together in PR #4 because the Phase 4 branch was stacked on the Phase 3 commit).
+**Current phase:** Phase 7 (AI agents) ready for review on `feat/phase-7-ai-agents` (from `main` after PR #6;
+uncommitted, waiting for Hardik's OK to commit). The live LLM runs wait for `LLM_API_KEY` in
+`backend/ticket-service/.env`. Phases 0 to 6 are done (PR #1 to #6; Phase 2 and the auth requirements were merged
+together in PR #3, Phases 3 and 4 together in PR #4 because the Phase 4 branch was stacked on the Phase 3 commit).
 
 **Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
 users, editable roles over predefined rights, Super Admin, theme + logo, animated auth screens). The AI phases moved
@@ -49,13 +49,14 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | Decision | Value | Decided |
 | --- | --- | --- |
 | Embeddings | Voyage AI `voyage-3.5-lite`, 1024 dimensions (`input_type="document"` for articles, `"query"` for search) | 2026-12-14 |
-| LLM provider / model | Open: decided at Phase 7 kick-off (kept configurable in settings until then) | - |
+| LLM provider / model | Configurable: `LLM_MODEL=<provider>/<model>` + `LLM_API_KEY`; default `gemini/gemini-3.5-flash` (native client), `deepseek/...` and `openrouter/...` via CrewAI's OpenAI-compatible client; no LiteLLM | 2026-12-15 |
 | Hand-over | One branch + PR per phase; next phase branches from `main` after the merge | 2026-12-14 |
 | Local stack | Docker (Postgres + pgvector, backend, frontend) used to verify every phase | 2026-12-14 |
 | Ticket statuses | `NEW`, `AI_DRAFTED`, `ESCALATED`, `APPROVED`, `REJECTED`, `RESOLVED` | 2026-12-14 |
 | Escalation rule | `priority = URGENT` or `confidence < 0.6` -> escalate to a human | 2026-12-14 |
 | KB search size | top 3 articles (`KB_TOP_K=3`) | 2026-12-14 |
 | Postgres image | `pgvector/pgvector:pg17`, published on `127.0.0.1:5433` (5432 is taken by a local Postgres) | 2026-12-14 |
+| CrewAI telemetry | Off (`app/agents/__init__.py`), so no ticket data goes to CrewAI | 2026-12-15 |
 | Embedding size | `EMBEDDING_DIM = 1024` is a code constant in `app/models/kb_article.py`, not an env var (changing it needs a migration) | 2026-12-14 |
 | Build order | Backend API for a screen is always built before the screen (no invented endpoints) | 2026-12-14 |
 | Services | Two FastAPI microservices: `backend/ticket-service/` = ticket + CrewAI service (8000), `backend/auth-service/` (8001) with its own `auth_db` | 2026-12-14 |
@@ -408,3 +409,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | 2026-12-14 | 6 | Review feedback: rights grid alignment fixed; roles are a fixed set (no add / delete in UI and API, `roles.create` / `roles.delete` removed, seed deletes removed rights); Edit button instead of name link; no user count; "Roles & permissions" parent menu below Knowledge base; 150 frontend and 97 auth-service tests pass |
 | 2026-12-14 | 6 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
 | 2026-12-14 | 6 | Review add-on: generated / typed first password with login email, `must_change_password` (migration `b7c41e2f9a10`, no rights until changed), `/set-password` screen, welcome email, Super Admin reset (`POST /api/users/{id}/reset-password`), HTML email templates with copyright, SMTP SSL for Gmail; 116 auth-service and 162 frontend tests pass |
+| 2026-12-15 | 6 | Hardik committed Phase 6 (`de4ef15`, `1c0bbfd`); merged to `main` in PR #6 (`cd03c7c`) |
+| 2026-12-15 | 7 | "go" received; branch `feat/phase-7-ai-agents` created from `main`; Hardik chose a configurable LLM (Gemini, DeepSeek or OpenRouter) and Voyage AI for embeddings |
+| 2026-12-15 | 7 | Built: 24 KB articles, Voyage client (429 retry), idempotent seed, pgvector search + `POST /api/kb/search`, `KBSearchTool`, 3 agents with YAML prompts and Pydantic outputs, source checks in code, `TicketFlow` with escalation routing and `on_step`, 3 sample scripts; CrewAI telemetry off; ticket-service pydantic pin lowered to 2.12 for CrewAI; filelock pinned >= 4.3 (pip-audit) |
+| 2026-12-15 | 7 | Verified: ruff, pyright, all ticket-service tests (fake LLM, no API calls); Docker image rebuilt; seed loaded 24 articles, rerun 24 unchanged; "I forgot my password" returns the reset article first. LLM sample runs pending `LLM_API_KEY` |
+| 2026-12-15 | 7 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |

@@ -1,12 +1,12 @@
 """Every /api endpoint needs a login (401) and its own right (403); /health is public (BE-023)."""
 
 import pytest
-from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.main import app
 from app.models import Ticket
+from app.services import kb_service
 from tests.conftest import ALL_PERMISSIONS, TokenFactory
 
 VALID_TICKET = {
@@ -23,7 +23,20 @@ ENDPOINTS = [
     ("GET", "/api/tickets/1", "tickets.view", 200),
     ("DELETE", "/api/tickets/1", "tickets.delete", 204),
     ("GET", "/api/analytics/summary", "dashboard.view", 200),
+    ("POST", "/api/kb/search", "kb.view", 200),
 ]
+
+# Valid body per POST path, so an allowed call does not fail validation.
+BODIES = {
+    "/api/tickets": VALID_TICKET,
+    "/api/kb/search": {"query": "forgot password"},
+}
+
+
+@pytest.fixture(autouse=True)
+def _no_embedding_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The KB search would call Voyage AI; these tests only check login and rights.
+    monkeypatch.setattr(kb_service, "search_kb", lambda *args, **kwargs: [])
 
 
 @pytest.fixture
@@ -40,7 +53,7 @@ def ticket(db: Session) -> Ticket:
 
 
 def call(client: TestClient, method: str, path: str):
-    body = VALID_TICKET if method == "POST" else None
+    body = BODIES.get(path) if method == "POST" else None
     return client.request(method, path, json=body)
 
 
@@ -99,11 +112,17 @@ def test_invalid_cookie_returns_401(client: TestClient) -> None:
 def test_every_api_route_is_in_the_permission_table() -> None:
     # A new /api endpoint must get a row in ENDPOINTS (and a right in BE-023), or this test fails.
     tested = {(method, path.replace("/1", "/{ticket_id}")) for method, path, _, _ in ENDPOINTS}
-    for route in app.routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith("/api"):
-            continue
-        for method in route.methods:
-            assert (method, route.path) in tested, f"{method} {route.path} has no permission test"
+    # Read the routes from the OpenAPI schema: `app.routes` only lists included routers as a whole.
+    paths = app.openapi()["paths"]
+    api_routes = [
+        (method.upper(), path)
+        for path, operations in paths.items()
+        if path.startswith("/api")
+        for method in operations
+    ]
+    assert api_routes  # the check itself must see the routes
+    for method, path in api_routes:
+        assert (method, path) in tested, f"{method} {path} has no permission test"
 
 
 def test_health_stays_public(client: TestClient) -> None:

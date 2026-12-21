@@ -11,7 +11,7 @@
 | Estimate | 8 h |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | In Progress |
 | Depends on | BE-006 |
 | Blocks | BE-008 |
 
@@ -52,6 +52,13 @@ Two agents that find the right articles and write a grounded, cited draft reply.
 
 - Unit tests with mocked LLM for output validation and the subset check.
 - Manual review of 5 drafts.
+
+## Changed during build
+
+- The searcher may only list articles the tool really returned (others are dropped in code), on top of the
+  `source_article_ids` subset check. A draft without a valid source is always `grounded=false`.
+- Script name: `python -m app.scripts.draft_samples --limit 5` (uses the expected category of each sample).
+- Status stays In Progress until the 5-sample run is done with a real `LLM_API_KEY`.
 
 ## Definition of done
 

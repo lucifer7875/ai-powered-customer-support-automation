@@ -1,0 +1,122 @@
+[
+  {
+    "title": "Duplicate or double charges",
+    "category": "BILLING",
+    "content": "If you see two charges for the same subscription period, the second one is usually a duplicate payment created when a payment was retried. Open Settings > Billing > Payment history to check. Duplicate charges are refunded in full to the original card once our billing team confirms them, normally within 2 business days. The refund can take 5-10 business days to appear on your statement, depending on your bank. Reply with the date and amount of both charges so we can find them quickly."
+  },
+  {
+    "title": "Refunds and switching from annual to monthly",
+    "category": "BILLING",
+    "content": "You can switch from an annual plan back to a monthly plan within 14 days of the annual purchase. We refund the difference between the annual price and the months already used. After 14 days, annual plans are not refundable, but you can switch to monthly at the next renewal date. To ask for a refund, reply to this message with the email of the account owner; our billing team handles it, usually within 2 business days."
+  },
+  {
+    "title": "Adding a VAT or tax number to invoices",
+    "category": "BILLING",
+    "content": "Account owners can add a VAT or tax number in Settings > Billing > Company details. New invoices show it automatically. Invoices that were already issued can be reissued with the VAT number for up to 12 months back: send us the invoice numbers and the VAT number and the billing team will send corrected invoices."
+  },
+  {
+    "title": "Changing your billing date",
+    "category": "BILLING",
+    "content": "The billing date is the day of the month your subscription renews. Account owners can ask to move it to any day between the 1st and the 28th. The next invoice is prorated for the days between the old and the new date. Reply with the day you want and we will change it for you."
+  },
+  {
+    "title": "Failed payments and account suspension",
+    "category": "BILLING",
+    "content": "When a renewal payment fails we retry it after 1, 3 and 5 days and email the account owner each time. If all retries fail, the workspace is paused and team members cannot log in until the payment is fixed. Updating the payment method in Settings > Billing restores access within a few minutes after the payment succeeds. No data is deleted while a workspace is paused."
+  },
+  {
+    "title": "Updating your payment method",
+    "category": "BILLING",
+    "content": "Account owners can change the card or add a new payment method in Settings > Billing > Payment method. The new card is used for the next invoice. We accept Visa, Mastercard and American Express. Bank transfer is available on annual plans; ask our billing team for the details."
+  },
+  {
+    "title": "Downloading invoices",
+    "category": "BILLING",
+    "content": "All invoices are in Settings > Billing > Payment history. Click an invoice to download it as a PDF. Account owners and members with the billing role can see invoices. Invoices are also emailed to the billing contact on the day of each payment."
+  },
+  {
+    "title": "Desktop app closes when exporting to PDF",
+    "category": "TECHNICAL",
+    "content": "If the desktop app closes while exporting a report to PDF, first update to the latest version from Help > Check for updates. If it still happens, export the report from the web app (Reports > Export > PDF) as a workaround. Then send us the app version from Help > About and the time of the crash so our engineers can look at the crash log."
+  },
+  {
+    "title": "Service status, outages and 500 errors",
+    "category": "TECHNICAL",
+    "content": "If the dashboard shows a 500 error for everyone in your company, check our status page for an active incident. During an incident our engineers are already working on it and updates are posted every 30 minutes. If the status page shows no incident, contact us with the time the error started and a screenshot; outages that stop a whole team are handled as urgent."
+  },
+  {
+    "title": "API rate limits and HTTP 429 errors",
+    "category": "TECHNICAL",
+    "content": "The API allows 60 requests per minute per API key on the Standard plan and 300 requests per minute on the Business plan. When you go over the limit the API answers HTTP 429 with a Retry-After header that says how many seconds to wait. Wait that long and retry, and spread requests evenly instead of sending them in bursts. Higher limits are available on the Business plan; our sales team can help with an upgrade."
+  },
+  {
+    "title": "Slow sync on the mobile apps",
+    "category": "TECHNICAL",
+    "content": "Changes made on the web usually reach the Android and iOS apps within a few seconds. Sync can take up to a few minutes when the phone is on a weak connection or battery saver is on, because the system limits background data. Pull down on the list to sync at once. If sync always takes longer than 5 minutes, sign out and back in, then contact us with your app version."
+  },
+  {
+    "title": "CSV import: numbers and amounts look wrong",
+    "category": "TECHNICAL",
+    "content": "If amounts are multiplied by 100 or 1000 after a CSV import, the file most likely uses a different decimal separator than the import setting. In the import screen, choose the decimal separator your file uses (dot or comma) and the thousands separator, then import again. Imported data can be removed from Settings > Data > Import history before you import the corrected file."
+  },
+  {
+    "title": "Browser problems: pages not loading or looking broken",
+    "category": "TECHNICAL",
+    "content": "If pages do not load or look broken, refresh the page, then clear the browser cache and cookies for our site. We support the latest two versions of Chrome, Edge, Firefox and Safari. Turning off browser extensions such as ad blockers often fixes missing buttons. If the problem stays, send us a screenshot and the browser name and version."
+  },
+  {
+    "title": "Resetting your password",
+    "category": "ACCOUNT",
+    "content": "To reset a forgotten password, click 'Forgot password?' on the login page and enter the email you use to sign in. We send a reset link that works once and expires after 30 minutes. Choose a new password with 8-15 characters, including an uppercase letter, a lowercase letter, a number and a special character. After the reset, all your other sessions are logged out."
+  },
+  {
+    "title": "Password reset email not arriving",
+    "category": "ACCOUNT",
+    "content": "If the reset email does not arrive within 5 minutes, check the spam and promotions folders and search for emails from our support address. Make sure you typed the email you sign in with: we only send the email to registered addresses. Only the newest link works, and you can ask for at most 3 emails per hour. Company email filters sometimes block automatic emails; your IT team can allow our address. If nothing arrives, contact us and we will verify your identity and help you get back in."
+  },
+  {
+    "title": "Changing your login email",
+    "category": "ACCOUNT",
+    "content": "You can change the email you sign in with in Profile > Account > Email. We send a confirmation link to the new address, and the change happens when you click it. All your data, settings and history stay the same. If you can no longer receive emails at the old address, an admin of your workspace can change it for you."
+  },
+  {
+    "title": "Suspicious login or hacked account",
+    "category": "ACCOUNT",
+    "content": "If you get a login alert you do not recognise, reset your password at once from the login page; this logs out every session. Then turn on two-factor authentication in Profile > Security. If you cannot log in, or settings were changed without you, contact us immediately: our security team can lock the account, review recent activity and help you recover it. We never ask for your password by email."
+  },
+  {
+    "title": "Deleting your account and personal data",
+    "category": "ACCOUNT",
+    "content": "Account owners can ask us to permanently delete their account and personal data, as allowed by GDPR and similar laws. We confirm the request from the account's email address, then delete the data within 30 days and send a confirmation. Deleted data cannot be recovered, so export anything you need first from Settings > Data > Export."
+  },
+  {
+    "title": "Adding teammates to your workspace",
+    "category": "ACCOUNT",
+    "content": "Workspace admins can invite teammates in Settings > Team > Invite. Enter their email addresses and choose a role: Viewer (read only), Editor (create and edit) or Admin (manage team and settings). Invited people get an email to join. Each new teammate is added to your plan's seat count from the next invoice."
+  },
+  {
+    "title": "Two-factor authentication",
+    "category": "ACCOUNT",
+    "content": "Two-factor authentication adds a one-time code from an authenticator app to your login. Turn it on in Profile > Security > Two-factor authentication and scan the QR code with an app such as Google Authenticator or Microsoft Authenticator. Save the backup codes somewhere safe: they let you log in if you lose your phone."
+  },
+  {
+    "title": "Apps for iPad and tablets",
+    "category": "GENERAL",
+    "content": "There is no separate iPad app yet. The web app works fully in Safari and Chrome on iPad and Android tablets, and you can add it to your home screen for quick access (Share > Add to Home Screen in Safari). Our iPhone and Android phone apps also run on tablets in a larger view."
+  },
+  {
+    "title": "Partnerships and reselling",
+    "category": "GENERAL",
+    "content": "We work with consulting firms and agencies through our partner program, which includes reseller pricing and partner training. To start, reply with your company name, website and the number of clients you serve, and our partnerships team will contact you within 5 business days."
+  },
+  {
+    "title": "Contacting support and response times",
+    "category": "GENERAL",
+    "content": "You can reach support by replying to any of our emails or from Help > Contact support in the app. We answer within 1 business day on the Standard plan and within 4 hours on the Business plan. Urgent issues that stop your whole team, such as an outage or a security problem, are handled first."
+  },
+  {
+    "title": "Sharing feedback and feature ideas",
+    "category": "GENERAL",
+    "content": "We read every piece of feedback. Share ideas in Help > Send feedback, or reply to any support email. Kind words are passed on to the support team. Feature ideas are reviewed by our product team every month, and we let you know if your idea is planned."
+  }
+]

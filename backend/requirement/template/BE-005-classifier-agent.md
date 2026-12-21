@@ -11,7 +11,7 @@
 | Estimate | 8 h |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | In Progress |
 | Depends on | BE-001, BE-004 |
 | Blocks | BE-008 |
 
@@ -53,6 +53,17 @@ An agent that turns a ticket into a validated classification object.
 
 - Unit test with a mocked LLM verifying parsing and validation.
 - Manual run of `classify_samples` against the real model.
+
+## Changed during build
+
+- LLM provider is a setting (`LLM_MODEL=<provider>/<model>`, `LLM_API_KEY`): Gemini by default
+  (`gemini/gemini-3.5-flash`, CrewAI's native Google client), DeepSeek or OpenRouter through CrewAI's built-in
+  OpenAI-compatible client. LiteLLM is not installed.
+- CrewAI 1.15 needs `pydantic<2.13`, so the ticket service pins `pydantic>=2.12` (the auth service keeps 2.14).
+- CrewAI telemetry, tracing and version check are switched off (`app/agents/__init__.py`): ticket text stays private.
+- Prompt placeholders use `[name]` and are filled in code, so braces in ticket text are never template variables;
+  a closing `</ticket>` tag inside the text is removed.
+- Status stays In Progress until the 20-sample run is done with a real `LLM_API_KEY`.
 
 ## Definition of done
 

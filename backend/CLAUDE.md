@@ -10,8 +10,8 @@
 | --- | --- |
 | Language | Python 3.12 |
 | Framework | FastAPI (Pydantic v2, pydantic-settings) |
-| DB / ORM | PostgreSQL via psycopg 3 · SQLAlchemy 2.1 · Alembic (pgvector planned) |
-| AI | CrewAI agents + Flow (planned, BE-005…BE-008) |
+| DB / ORM | PostgreSQL + pgvector via psycopg 3 · SQLAlchemy 2.1 · Alembic |
+| AI | CrewAI agents + Flow (`ticket-service/app/agents/`, BE-005…BE-008) · Voyage AI embeddings · LLM via `LLM_MODEL` |
 | Tests | pytest (in-memory SQLite) |
 | Lint / format / types | Ruff · pyright |
 | Hooks | pre-commit framework (`../.pre-commit-config.yaml`) |
