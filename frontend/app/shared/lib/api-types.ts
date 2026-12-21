@@ -73,9 +73,37 @@ export interface TicketListItem {
   created_at: string;
 }
 
+/** Latest AI run of a ticket (detail page). `duration_ms` is null until the run ends. */
+export interface TicketRun {
+  id: number;
+  status: RunStatus;
+  escalated: boolean;
+  duration_ms: number | null;
+  error_message: string | null;
+}
+
+/** The AI draft and the review of it. `edited` is decided by the server. */
+export interface TicketReply {
+  id: number;
+  draft_body: string;
+  final_body: string | null;
+  edited: boolean;
+  review_action: 'APPROVED' | 'REJECTED' | null;
+  reject_reason: string | null;
+  reviewed_at: string | null;
+}
+
+/** A KB article the draft cites; `deleted` (title null) when the article was removed later. */
+export interface TicketSource {
+  id: number;
+  title: string | null;
+  score: number | null;
+  deleted: boolean;
+}
+
 /**
- * `GET /api/tickets/{id}` and `POST /api/tickets` (201). Latest run, reply and KB sources are added
- * to this shape with BE-009.
+ * `GET /api/tickets/{id}`, `POST /api/tickets` (201) and the review actions. Classification fields
+ * are flat and null until the AI run finishes; `reply` is the latest one or null.
  */
 export interface TicketDetail extends TicketListItem {
   body: string;
@@ -83,6 +111,40 @@ export interface TicketDetail extends TicketListItem {
   confidence: number | null;
   classification_reasoning: string | null;
   updated_at: string;
+  latest_run: TicketRun | null;
+  reply: TicketReply | null;
+  sources: TicketSource[];
+}
+
+/** Body of `POST /api/tickets/{id}/approve`: no `body` = send the draft as it is. */
+export interface ApproveInput {
+  body?: string;
+}
+
+/** Body of `POST /api/tickets/{id}/reject`. */
+export interface RejectInput {
+  reason: string;
+}
+
+/** `GET /api/tickets/{id}/status`: small payload polled by `useRunStatus` (live-updates.md). */
+export interface RunStatusResponse {
+  ticket_status: TicketStatus;
+  /** Null for a ticket that never ran. */
+  run: {
+    id: number;
+    status: RunStatus;
+    started_at: string | null;
+    finished_at: string | null;
+    duration_ms: number | null;
+    error_message: string | null;
+  } | null;
+  /** Always in pipeline order: CLASSIFIER, KB_SEARCHER, REPLY_WRITER. */
+  steps: {
+    agent: AgentName;
+    state: StepState;
+    started_at: string | null;
+    finished_at: string | null;
+  }[];
 }
 
 // ---------- Analytics (`/api/analytics`, ticket service) ----------

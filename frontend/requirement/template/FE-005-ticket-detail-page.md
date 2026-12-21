@@ -11,7 +11,7 @@
 | Estimate        | 8 h                                 |
 | Actual          | -                                   |
 | Owner           | Hardik Rajput                       |
-| Status          | Not Started                         |
+| Status          | Done                                |
 | Depends on      | FE-004, BE-009                      |
 | Blocks          | FE-006, FE-007                      |
 
@@ -56,6 +56,11 @@ One page that shows everything the AI decided for a ticket so a human can judge 
 ## Test plan
 
 - Vitest + MSW: drafted, escalated, processing, failed and 404 fixtures.
+
+## Changed during build
+
+- No per-step durations on the page: only the server's total run time ("Took 12.4 s"), no client time math.
+- Deleted sources show "Deleted article (#id)" (BE-009 contract).
 
 ## Definition of done
 

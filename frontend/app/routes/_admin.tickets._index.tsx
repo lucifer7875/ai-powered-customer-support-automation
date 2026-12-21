@@ -1,1 +1,1 @@
-export { default, handle, meta } from '~/modules/tickets/pages/ticket-list';
+export { clientLoader, default, handle, meta } from '~/modules/tickets/pages/ticket-list';

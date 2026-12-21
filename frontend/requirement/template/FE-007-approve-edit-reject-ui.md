@@ -11,7 +11,7 @@
 | Estimate        | 4 h (Day 14 shared with BE-011, 4 h) |
 | Actual          | -                                    |
 | Owner           | Hardik Rajput                        |
-| Status          | Not Started                          |
+| Status          | Done                                 |
 | Depends on      | FE-005, BE-011                       |
 | Blocks          | FE-009                               |
 
@@ -57,6 +57,12 @@ Support agents approve, edit or reject the AI draft and resolve tickets from the
 ## Test plan
 
 - Vitest + MSW: each action, validation of reason, 409 handling, buttons hidden for other statuses.
+
+## Changed during build
+
+- "Mark resolved" shows for Approved, Rejected and Escalated tickets (server transition table).
+- A 409 `INVALID_STATUS_TRANSITION` shows a toast and reloads the ticket.
+- No "Retry AI" here: FE-010 / BE-014 (Phase 11).
 
 ## Definition of done
 

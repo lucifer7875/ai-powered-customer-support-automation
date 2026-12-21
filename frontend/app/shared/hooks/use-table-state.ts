@@ -14,7 +14,7 @@ export interface TableState {
 
 const RESERVED = new Set(['page', 'pageSize', 'sort', 'dir', 'q']);
 /** `?sort=` must be a plain field name (the server still checks it against its allowed list). */
-const SORT_FIELD = /^[A-Za-z][A-Za-z0-9.]{0,49}$/;
+const SORT_FIELD = /^[A-Za-z][A-Za-z0-9_.]{0,49}$/;
 
 /**
  * List page / sort / search / filters bound to the URL (README › all list state in search params).
