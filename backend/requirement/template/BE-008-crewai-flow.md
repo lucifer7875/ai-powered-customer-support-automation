@@ -11,7 +11,7 @@
 | Estimate | 8 h |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | In Progress |
 | Depends on | BE-005, BE-007 |
 | Blocks | BE-009 |
 
@@ -52,6 +52,15 @@ One Flow that runs the full pipeline with escalation routing.
 
 - Unit test of the router with stubbed classification (urgent, low confidence, normal).
 - End-to-end run on sample tickets, results noted in the ticket.
+
+## Changed during build
+
+- Handler names are `escalate_to_human` and `draft_reply` (CrewAI refuses a listener named like its own trigger
+  label). A failing step is reported FAILED, kept in `state.error`, and the Flow stops without raising; when the
+  classifier fails the other two steps are reported SKIPPED.
+- Extra state: `escalation_reason`, `durations` (seconds per agent), `total_seconds`.
+- Script name: `python -m app.scripts.run_flow_samples [--limit N] [--show-drafts]`.
+- Status stays In Progress until the 20-sample run is done with a real `LLM_API_KEY`.
 
 ## Definition of done
 

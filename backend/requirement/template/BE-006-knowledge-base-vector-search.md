@@ -11,7 +11,7 @@
 | Estimate | 8 h |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | Done |
 | Depends on | BE-004 |
 | Blocks | BE-007, BE-012 |
 
@@ -54,6 +54,15 @@ A searchable knowledge base that the KB Searcher agent can query semantically.
 
 - Pytest with a fake embedding function to test ranking SQL and the tool's output format.
 - Manual relevance check with 5 sample queries.
+
+## Changed during build
+
+- `POST /api/kb/search` also takes an optional `category` filter and needs the `kb.view` right; 502
+  `EMBEDDING_FAILED` when Voyage fails or the key is missing.
+- 24 articles (7 billing, 6 technical, 7 account, 4 general). The seed only re-embeds new or changed articles.
+- Voyage 429 (free tier is about 3 requests a minute) is retried after `Retry-After` (`EMBEDDING_MAX_RETRIES`, 2).
+- Verified on Docker: "I forgot my password" returns "Resetting your password" first (score 0.69); a second seed
+  run reports 24 unchanged.
 
 ## Definition of done
 

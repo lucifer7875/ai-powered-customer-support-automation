@@ -7,7 +7,8 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168,<1.0",
     "uvicorn[standard]>=0.56",
-    "pydantic>=2.14",
+    # crewai 1.15 needs pydantic < 2.13 (the auth service, with its own venv, stays on 2.14+)
+    "pydantic>=2.12",
     "pydantic-settings>=2.16",
     "sqlalchemy>=2.1,<2.2",
     "psycopg[binary]>=3.3",
@@ -15,6 +16,11 @@ dependencies = [
     "pgvector>=0.5.1",  # SQLAlchemy Vector type for KB embeddings
     "email-validator>=2.4",  # EmailStr in request schemas
     "pyjwt[crypto]>=2.10",  # verify the auth service's RS256 access tokens
+    # AI agents + Flow; google-genai = native Gemini. DeepSeek / OpenRouter use the built-in
+    # OpenAI-compatible client, so LiteLLM is not installed.
+    "crewai[google-genai]>=1.15.52,<1.16",
+    "httpx>=0.28",  # Voyage AI embeddings REST call
+    "filelock>=4.3.0",  # pulled in by crewai's deps; older versions have known CVEs (pip-audit)
 ]
 
 [project.optional-dependencies]
@@ -39,6 +45,8 @@ include = ["app*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# crewai calls its own deprecated helpers; not our code, so hide those warnings.
+filterwarnings = ["ignore::DeprecationWarning:crewai.*"]
 
 [tool.ruff]
 line-length = 100

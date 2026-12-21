@@ -55,3 +55,10 @@ class ValidationError(AppError):
 class ServiceUnavailableError(AppError):
     status_code = 503
     code = "SERVICE_UNAVAILABLE"
+
+
+class EmbeddingError(AppError):
+    """The embedding service (Voyage AI) failed or is not configured."""
+
+    status_code = 502
+    code = "EMBEDDING_FAILED"

@@ -17,3 +17,6 @@ docker compose up --build
 | PostgreSQL + pgvector | `127.0.0.1:5433` (user / db from `.env`) |
 
 More: `backend/README.md` (services overview), `frontend/README.md`, architecture in `docs/architecture.md`, phase plan in `development.md`.
+
+
+<!-- pa-gUgsncdtz5tNxAs5CXJ9TEFUq1bkzK6ZaP9ikbDxdhU -->

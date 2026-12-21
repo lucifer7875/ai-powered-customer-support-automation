@@ -9,7 +9,7 @@ request id, health check and shared helpers. Feature code (tickets, KB, agents) 
 
 ## Stack
 
-Python 3.12 · FastAPI · Pydantic v2 + pydantic-settings · SQLAlchemy 2 · psycopg 3 · Alembic · PostgreSQL + pgvector · pytest · Ruff
+Python 3.12 · FastAPI · Pydantic v2 + pydantic-settings · SQLAlchemy 2 · psycopg 3 · Alembic · PostgreSQL + pgvector · CrewAI · Voyage AI · pytest · Ruff
 
 ## Run locally
 
@@ -76,6 +76,8 @@ docker compose down             # stop (add -v to also delete the database volum
 | New migration | `alembic revision --autogenerate -m "create tickets table"` |
 | Apply migrations | `alembic upgrade head` |
 | Undo last migration | `alembic downgrade -1` |
+| Seed knowledge base | `python -m app.scripts.seed_kb` (needs `VOYAGE_API_KEY`) |
+| Agents on samples | `python -m app.scripts.classify_samples` · `draft_samples` · `run_flow_samples` (need `LLM_API_KEY`) |
 
 Tests use an in-memory SQLite database, so they run without PostgreSQL.
 
@@ -97,11 +99,12 @@ backend/ticket-service/
 │   ├── api/
 │   │   ├── deps.py          # DbSession, Pagination (shared dependencies)
 │   │   ├── router.py        # api_router (/api prefix): include feature routers here
-│   │   └── routes/          # one file per feature (health.py today)
+│   │   └── routes/          # one file per feature (tickets, analytics, kb, health)
 │   ├── models/              # SQLAlchemy models (import each one in models/__init__.py)
 │   ├── schemas/             # Pydantic request / response models (common.py: Page, ErrorResponse)
 │   ├── services/            # business logic, one module per feature
-│   ├── agents/              # CrewAI agents and Flow (later tickets)
+│   ├── agents/              # CrewAI agents, prompts (config/*.yaml), tool and TicketFlow
+│   ├── scripts/             # seed_kb and sample runners (python -m app.scripts.<name>)
 │   └── utils/               # shared helpers (see below)
 ├── alembic/                 # migrations (versions/)
 ├── tests/                   # pytest, mirrors app/ structure
@@ -169,6 +172,21 @@ The frontend `ApiError` reads this shape. Keep `DEBUG=false`, otherwise unhandle
 | `JWT_PUBLIC_KEY_PATH` | `../auth-service/secrets/jwt_public.pem` | Auth service public key (PEM) used to check access tokens; Compose: `/keys/jwt_public.pem` |
 | `JWT_ISSUER` | `support-auth` | Must match the auth service's `JWT_ISSUER` |
 
-LLM, embedding and AI settings are added with the agent tickets (BE-005 onwards).
+| `VOYAGE_API_KEY` | empty | Voyage AI key for knowledge base embeddings (secret) |
+| `EMBEDDING_MODEL` | `voyage-3.5-lite` | Voyage model (1024 dimensions) |
+| `VOYAGE_API_URL` | Voyage embeddings URL | Only change for a proxy |
+| `EMBEDDING_TIMEOUT_SECONDS` | `20` | Timeout of one embeddings call |
+| `EMBEDDING_MAX_RETRIES` | `2` | Retries after a 429 rate limit (waits for `Retry-After`, max 60 s) |
+| `LLM_MODEL` | `gemini/gemini-3.5-flash` | `<provider>/<model>`: `gemini/...`, `deepseek/...` or `openrouter/...` |
+| `LLM_API_KEY` | empty | Key of the provider in `LLM_MODEL` (secret) |
+| `LLM_BASE_URL` | empty | Only for a custom OpenAI-compatible endpoint |
+| `LLM_TEMPERATURE` | `0.1` | Low: labels and grounded replies should not be creative |
+| `LLM_TIMEOUT_SECONDS` | `60` | Timeout of one LLM call |
+| `LLM_MAX_RETRIES` | `2` | Retries of a failed LLM call |
+| `CONFIDENCE_THRESHOLD` | `0.6` | Below this classifier confidence a ticket is escalated |
+| `KB_TOP_K` | `3` | Articles returned by the knowledge base search |
+
+CrewAI telemetry and tracing are switched off in `app/agents/__init__.py`, so no ticket data goes to
+CrewAI. After a dependency change rebuild the image: `docker compose up -d --build ticket-service`.
 The embedding size (1024) is a code constant, `EMBEDDING_DIM` in `app/models/kb_article.py`, not an env var:
 changing it needs a migration and re-embedding every article.

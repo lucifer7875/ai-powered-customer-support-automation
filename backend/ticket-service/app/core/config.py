@@ -27,6 +27,31 @@ class Settings(BaseSettings):
     # Must match JWT_ISSUER of the auth service.
     jwt_issuer: str = "support-auth"
 
+    # ---------- Embeddings (Voyage AI, knowledge base search) ----------
+    voyage_api_key: str = ""
+    embedding_model: str = "voyage-3.5-lite"
+    voyage_api_url: str = "https://api.voyageai.com/v1/embeddings"
+    embedding_timeout_seconds: float = 20.0
+    embedding_max_retries: int = 2  # retries after a 429 (rate limit) only
+
+    # ---------- LLM for the agents (CrewAI) ----------
+    # "<provider>/<model>": gemini/..., deepseek/..., openrouter/<vendor>/<model>.
+    llm_model: str = "gemini/gemini-3.5-flash"
+    # Key of that provider (Gemini, DeepSeek or OpenRouter).
+    llm_api_key: str = ""
+    # Optional: another OpenAI-compatible endpoint. Empty = the provider's default URL.
+    llm_base_url: str = ""
+    # Low temperature: the same ticket should get the same classification.
+    llm_temperature: float = 0.1
+    llm_timeout_seconds: float = 60.0
+    llm_max_retries: int = 2
+
+    # ---------- Pipeline rules ----------
+    # Escalate to a human when the classifier is less sure than this (0-1).
+    confidence_threshold: float = 0.6
+    # Articles the KB search returns.
+    kb_top_k: int = 3
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
