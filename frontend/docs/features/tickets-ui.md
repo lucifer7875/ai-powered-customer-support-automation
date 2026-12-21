@@ -44,7 +44,8 @@ flowchart LR
 
 - Banners: "Escalated to a human" (warning) and "The AI run failed" with the stored error type (danger).
 - Body is plain text (`whitespace-pre-wrap`); HTML in a ticket is never rendered.
-- Sources: title and match percent, or "Deleted article (#id)" when the article was removed after the draft.
+- Sources: title and match percent, or "Deleted article (#id)" when the article was removed after the draft. With
+  `kb.view` the title links to `/kb?article=<id>` (FE-008).
 - Unknown id: the loader throws `ApiError` 404, shown by the shell `RouteErrorBoundary`.
 
 ### Live tracker (`components/agent-step-tracker.tsx`, `hooks/use-run-status.ts`)

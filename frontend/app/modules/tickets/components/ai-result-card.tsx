@@ -1,4 +1,5 @@
 import { FileText } from 'lucide-react';
+import { Link } from 'react-router';
 
 import { StatusBadge } from '~/shared/components/status-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '~/shared/components/ui/card';
@@ -10,6 +11,7 @@ import {
   TICKET_PRIORITY_LABEL,
   TICKET_PRIORITY_TONE,
 } from '~/shared/constants/status';
+import { useAuth } from '~/shared/hooks/use-auth';
 import type { TicketDetail, TicketSource } from '~/shared/lib/api-types';
 import { formatPercent } from '~/shared/lib/format';
 
@@ -47,15 +49,30 @@ function Classification({ ticket }: { ticket: TicketDetail }) {
   );
 }
 
+/** Source title; a link to `/kb?article=<id>` for users who may open the knowledge base. */
+function SourceTitle({ source }: { source: TicketSource }) {
+  const { can } = useAuth();
+  if (source.deleted) {
+    return (
+      <span className="flex-1 text-muted-foreground italic">Deleted article (#{source.id})</span>
+    );
+  }
+  if (!can('kb.view')) return <span className="flex-1">{source.title}</span>;
+  return (
+    <Link
+      to={`/kb?article=${source.id}`}
+      className="flex-1 hover:underline focus-visible:underline"
+    >
+      {source.title}
+    </Link>
+  );
+}
+
 function SourceItem({ source }: { source: TicketSource }) {
   return (
     <li className="flex items-center gap-2 text-sm">
       <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-      {source.deleted ? (
-        <span className="flex-1 text-muted-foreground italic">Deleted article (#{source.id})</span>
-      ) : (
-        <span className="flex-1">{source.title}</span>
-      )}
+      <SourceTitle source={source} />
       {source.score !== null && (
         <span className="text-xs text-muted-foreground tabular-nums">
           {formatPercent(source.score)} match

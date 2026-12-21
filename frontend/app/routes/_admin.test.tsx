@@ -17,6 +17,7 @@ import {
 import { renderRoutes } from '~/shared/test/render';
 import { server } from '~/shared/test/server';
 
+import { serveArticles } from '../modules/kb/pages/kb-test-utils';
 import { serveList, serveTicket } from '../modules/tickets/pages/tickets-test-utils';
 
 import AdminLayout, { clientLoader as adminLoader, ErrorBoundary } from './_admin';
@@ -26,7 +27,11 @@ import Dashboard, {
   handle as dashboardHandle,
   meta as dashboardMeta,
 } from './_admin.dashboard';
-import KbArticles, { handle as kbHandle, meta as kbMeta } from './_admin.kb';
+import KbArticles, {
+  clientLoader as kbLoader,
+  handle as kbHandle,
+  meta as kbMeta,
+} from './_admin.kb';
 import TicketDetail, {
   clientLoader as detailLoader,
   handle as detailHandle,
@@ -50,7 +55,7 @@ const PAGES: ChildRoute[] = [
   { path: 'tickets', Component: TicketList, handle: listHandle, loader: listLoader },
   { path: 'tickets/new', Component: NewTicket, handle: newHandle },
   { path: 'tickets/:id', Component: TicketDetail, handle: detailHandle, loader: detailLoader },
-  { path: 'kb', Component: KbArticles, handle: kbHandle },
+  { path: 'kb', Component: KbArticles, handle: kbHandle, loader: kbLoader },
   { path: 'dashboard', Component: Dashboard, handle: dashboardHandle, loader: dashboardLoader },
 ];
 
@@ -88,6 +93,7 @@ function loginAs(permissions?: PermissionKey[]) {
   server.use(meHandler(makeUser(permissions)), summaryHandler());
   serveList();
   serveTicket();
+  serveArticles();
 }
 
 /** The sidebar link (the breadcrumb's current page also has role="link" but no href). */

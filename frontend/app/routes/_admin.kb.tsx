@@ -1,1 +1,1 @@
-export { default, handle, meta } from '~/modules/kb/pages/kb-articles';
+export { clientLoader, default, handle, meta } from '~/modules/kb/pages/kb-articles';
