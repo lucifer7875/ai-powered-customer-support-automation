@@ -11,7 +11,7 @@
 | Estimate | 4 h (Day 14 shared with FE-007, 4 h) |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | Done |
 | Depends on | BE-009 |
 | Blocks | BE-013, FE-007 |
 
@@ -55,6 +55,12 @@ Server-side human-in-the-loop actions with enforced status transitions.
 ## Test plan
 
 - Pytest for each action and each invalid transition.
+
+## Changed during build
+
+- Approve compares the edited body with the draft ignoring spaces at both ends.
+- Review actions lock the ticket row (`SELECT ... FOR UPDATE`) so two reviewers cannot act at the same time.
+- Rights: all three actions need `tickets.review`. No reviewer id is stored (not in the data model).
 
 ## Definition of done
 

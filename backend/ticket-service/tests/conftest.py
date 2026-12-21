@@ -2,6 +2,9 @@
 
 A test RS256 key pair stands in for the auth service: `make_token` signs access tokens with it,
 and `client` is logged in with every permission (use `client.cookies.clear()` to log out).
+
+The background AI runner uses the test database and a fake Flow (no LLM call ever): tests that
+care about the pipeline replace `runner.run_ticket_flow` themselves.
 """
 
 from collections.abc import Callable, Generator
@@ -19,11 +22,13 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app.models  # noqa: F401  (registers every model on Base.metadata)
+from app.agents.flow import TicketFlowState
 from app.core import auth
 from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
+from app.services import runner
 
 # The same keys the auth service puts in a Super Admin token (auth-service/app/core/permissions.py).
 ALL_PERMISSIONS = [
@@ -111,6 +116,17 @@ def _use_test_public_key(
     auth._public_key.cache_clear()  # forget a key read by an earlier test
     yield
     auth._public_key.cache_clear()
+
+
+def _flow_not_configured(*args: Any, **kwargs: Any) -> TicketFlowState:
+    """Default fake Flow: ends every run as failed, like a missing LLM key would."""
+    return TicketFlowState(error="No LLM in tests")
+
+
+@pytest.fixture(autouse=True)
+def _runner_uses_test_db(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(runner, "SessionLocal", TestSessionLocal)
+    monkeypatch.setattr(runner, "run_ticket_flow", _flow_not_configured)
 
 
 @pytest.fixture

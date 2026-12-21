@@ -11,7 +11,7 @@
 | Estimate | 8 h |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | In Progress |
 | Depends on | BE-008 |
 | Blocks | BE-010, BE-011, BE-014, FE-005 |
 
@@ -54,6 +54,20 @@ Creating a ticket automatically runs the AI pipeline and stores every result.
 
 - Pytest with the Flow mocked: success, escalation and failure paths.
 - Manual: create a ticket in Swagger, watch DB rows update.
+
+## Changed during build
+
+- Background job: FastAPI `BackgroundTasks` (thread pool), behind `app/services/runner.py`. Each step change is
+  committed at once so `/status` shows live progress.
+- Runs left `QUEUED` as well as `RUNNING` are marked FAILED at startup ("Stopped by a server restart"); their
+  unfinished steps become FAILED too.
+- The classification is saved whenever the classifier finished, even if a later step failed (ticket stays NEW).
+- `error_message` stores the failing agent and the error type only (no exception text, which could quote the ticket).
+- `classification` stays the flat `category` ... `classification_reasoning` fields of the ticket (already in the API
+  since BE-004) instead of a nested object. `latest_run` also has `id` and `escalated`; `reply` also has `id`,
+  `reject_reason`, `reviewed_at`; `sources` items also have `deleted`.
+- `POST /api/tickets` now returns the detail shape (run `QUEUED`), so the UI can start polling at once.
+- Status stays In Progress until a real run is checked in Docker with `LLM_API_KEY`.
 
 ## Definition of done
 
