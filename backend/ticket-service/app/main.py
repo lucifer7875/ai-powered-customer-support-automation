@@ -14,6 +14,7 @@ from app.core.logging import setup_logging
 from app.core.middleware import register_middleware
 from app.db.session import engine
 from app.schemas.common import ErrorResponse
+from app.services import runner
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +22,9 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Starting %s (%s)", settings.app_name, settings.environment)
+    # Runs cut off by the last shutdown can never finish: mark them failed (BE-009).
+    with runner.SessionLocal() as db:
+        runner.fail_stale_runs(db)
     yield
     engine.dispose()
     logger.info("Stopped %s", settings.app_name)

@@ -1,14 +1,35 @@
-"""Ticket business logic: create, list, get and delete."""
+"""Ticket business logic: create, list, get, delete, live status and the review actions."""
 
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import ColumnElement, case, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.models.enums import TicketPriority, TicketStatus
+from app.core.exceptions import ConflictError, NotFoundError
+from app.models.ai_run import AgentStep, AiRun
+from app.models.enums import AgentName, ReviewAction, TicketPriority, TicketStatus
+from app.models.kb_article import KbArticle
+from app.models.reply import Reply
 from app.models.ticket import Ticket
 from app.schemas.common import SortOrder
-from app.schemas.ticket import TicketCreate, TicketListQuery, TicketSort
+from app.schemas.ticket import (
+    ApproveRequest,
+    RejectRequest,
+    ReplyOut,
+    RunOut,
+    RunStatusOut,
+    SourceOut,
+    StepStatusOut,
+    TicketCreate,
+    TicketDetailOut,
+    TicketListQuery,
+    TicketOut,
+    TicketSort,
+    TicketStatusOut,
+)
+from app.services.runner import AGENT_ORDER
+from app.services.ticket_status import ReviewStep, next_status
 from app.utils.db import get_or_404
 from app.utils.pagination import PageParams, paginate
 
@@ -44,7 +65,7 @@ def create_ticket(db: Session, data: TicketCreate) -> Ticket:
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
     @updated 2026-12-14
-    @description Stores the customer's ticket; the AI run is started here from BE-009.
+    @description Stores the customer's ticket. The route then starts the AI run (runner.py).
     """
     ticket = Ticket(**data.model_dump())
     db.add(ticket)
@@ -113,3 +134,183 @@ def delete_ticket(db: Session, ticket_id: int) -> None:
     ticket = get_or_404(db, Ticket, ticket_id, name="Ticket")
     db.delete(ticket)
     db.commit()
+
+
+def _latest_run(db: Session, ticket_id: int) -> AiRun | None:
+    stmt = select(AiRun).where(AiRun.ticket_id == ticket_id).order_by(AiRun.id.desc()).limit(1)
+    return db.scalars(stmt).first()
+
+
+def _latest_reply(db: Session, ticket_id: int) -> Reply | None:
+    stmt = select(Reply).where(Reply.ticket_id == ticket_id).order_by(Reply.id.desc()).limit(1)
+    return db.scalars(stmt).first()
+
+
+def _search_scores(db: Session, run_id: int | None) -> dict[int, float]:
+    """Article id -> score, from the KB Searcher step output of the run that wrote the draft."""
+    if run_id is None:
+        return {}
+    step = db.scalars(
+        select(AgentStep).where(
+            AgentStep.run_id == run_id, AgentStep.agent == AgentName.KB_SEARCHER
+        )
+    ).first()
+    scores: dict[int, float] = {}
+    if step is None or not step.output:
+        return scores
+    for article in step.output.get("articles", []):
+        scores[int(article["id"])] = float(article["score"])
+    return scores
+
+
+def _sources(db: Session, reply: Reply | None) -> list[SourceOut]:
+    """The cited articles with their current title; deleted articles keep their id."""
+    if reply is None or not reply.source_article_ids:
+        return []
+    ids = list(reply.source_article_ids)
+    rows = db.execute(select(KbArticle.id, KbArticle.title).where(KbArticle.id.in_(ids)))
+    titles = {row.id: row.title for row in rows}
+    scores = _search_scores(db, reply.run_id)
+    return [
+        SourceOut(
+            id=article_id,
+            title=titles.get(article_id),
+            score=scores.get(article_id),
+            deleted=article_id not in titles,
+        )
+        for article_id in ids
+    ]
+
+
+def build_detail(db: Session, ticket: Ticket) -> TicketDetailOut:
+    """Ticket + latest run + reply + sources, the shape of every ticket detail response.
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description Used by create, get and the review actions (BE-009, BE-011).
+    """
+    run = _latest_run(db, ticket.id)
+    reply = _latest_reply(db, ticket.id)
+    base = TicketOut.model_validate(ticket).model_dump()
+    return TicketDetailOut(
+        **base,
+        latest_run=RunOut.model_validate(run) if run else None,
+        reply=ReplyOut.model_validate(reply) if reply else None,
+        sources=_sources(db, reply),
+    )
+
+
+def get_ticket_detail(db: Session, ticket_id: int) -> TicketDetailOut:
+    """Ticket detail or 404."""
+    return build_detail(db, get_ticket(db, ticket_id))
+
+
+def get_status(db: Session, ticket_id: int) -> TicketStatusOut:
+    """Live progress of the latest run, without step outputs (BE-010).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description Three small queries: ticket status, latest run, its steps (only the columns
+    the tracker needs). Steps in pipeline order. 404 for an unknown ticket.
+    """
+    ticket_status = db.scalar(select(Ticket.status).where(Ticket.id == ticket_id))
+    if ticket_status is None:
+        raise NotFoundError(f"Ticket {ticket_id} not found")
+    run = _latest_run(db, ticket_id)
+    if run is None:
+        return TicketStatusOut(ticket_status=ticket_status, run=None, steps=[])
+
+    rows = db.execute(
+        select(AgentStep.agent, AgentStep.state, AgentStep.started_at, AgentStep.finished_at).where(
+            AgentStep.run_id == run.id
+        )
+    ).all()
+    by_agent = {row.agent: row for row in rows}
+    steps = [
+        StepStatusOut.model_validate(by_agent[agent]) for agent in AGENT_ORDER if agent in by_agent
+    ]
+    return TicketStatusOut(
+        ticket_status=ticket_status,
+        run=RunStatusOut.model_validate(run),
+        steps=steps,
+    )
+
+
+def _ticket_for_review(db: Session, ticket_id: int) -> Ticket:
+    # Row lock (PostgreSQL), so two reviewers cannot act on the same ticket at the same time.
+    ticket = db.get(Ticket, ticket_id, with_for_update=True)
+    if ticket is None:
+        return get_ticket(db, ticket_id)  # raises the standard 404
+    return ticket
+
+
+def _reply_for_review(db: Session, ticket: Ticket) -> Reply:
+    reply = _latest_reply(db, ticket.id)
+    if reply is None:
+        raise ConflictError("This ticket has no draft reply.")
+    return reply
+
+
+def approve(db: Session, ticket_id: int, data: ApproveRequest) -> TicketDetailOut:
+    """Approve the draft, as it is or edited (BE-011).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description No body, or a body equal to the draft: final = draft, edited = false.
+    A different body: final = body, edited = true. Only from AI_DRAFTED (else 409).
+    """
+    ticket = _ticket_for_review(db, ticket_id)
+    new_status = next_status(ticket.status, ReviewStep.APPROVE)
+    reply = _reply_for_review(db, ticket)
+    if data.body is None or data.body == reply.draft_body.strip():
+        reply.final_body = reply.draft_body
+        reply.edited = False
+    else:
+        reply.final_body = data.body
+        reply.edited = True
+    reply.review_action = ReviewAction.APPROVED
+    reply.reviewed_at = datetime.now(UTC)
+    ticket.status = new_status
+    db.commit()
+    return build_detail(db, ticket)
+
+
+def reject(db: Session, ticket_id: int, data: RejectRequest) -> TicketDetailOut:
+    """Reject the draft with a reason (BE-011). Only from AI_DRAFTED (else 409).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description Stores the reason on the reply; the ticket becomes REJECTED.
+    """
+    ticket = _ticket_for_review(db, ticket_id)
+    new_status = next_status(ticket.status, ReviewStep.REJECT)
+    reply = _reply_for_review(db, ticket)
+    reply.review_action = ReviewAction.REJECTED
+    reply.reject_reason = data.reason
+    reply.reviewed_at = datetime.now(UTC)
+    ticket.status = new_status
+    db.commit()
+    return build_detail(db, ticket)
+
+
+def resolve(db: Session, ticket_id: int) -> TicketDetailOut:
+    """Close a ticket (BE-011). Only from APPROVED, REJECTED or ESCALATED (else 409).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description The ticket becomes RESOLVED.
+    """
+    ticket = _ticket_for_review(db, ticket_id)
+    ticket.status = next_status(ticket.status, ReviewStep.RESOLVE)
+    db.commit()
+    return build_detail(db, ticket)

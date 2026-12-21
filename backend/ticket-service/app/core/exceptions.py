@@ -62,3 +62,15 @@ class EmbeddingError(AppError):
 
     status_code = 502
     code = "EMBEDDING_FAILED"
+
+
+class InvalidStatusTransitionError(ConflictError):
+    """The ticket's current status does not allow this action (e.g. approve a NEW ticket)."""
+
+    code = "INVALID_STATUS_TRANSITION"
+
+
+class DuplicateTitleError(ConflictError):
+    """A knowledge base article with this title already exists."""
+
+    code = "DUPLICATE_TITLE"

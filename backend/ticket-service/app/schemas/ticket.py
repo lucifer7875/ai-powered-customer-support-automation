@@ -5,7 +5,16 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from app.models.enums import Sentiment, TicketCategory, TicketPriority, TicketStatus
+from app.models.enums import (
+    AgentName,
+    ReviewAction,
+    RunStatus,
+    Sentiment,
+    StepState,
+    TicketCategory,
+    TicketPriority,
+    TicketStatus,
+)
 from app.schemas.common import BaseSchema, SortOrder
 
 
@@ -88,7 +97,7 @@ class TicketOut(TicketListItemOut):
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
     @updated 2026-12-14
-    @description List fields plus body and AI classification (run, reply, sources come in BE-009).
+    @description List fields plus body and the AI classification fields (null until classified).
     """
 
     body: str
@@ -96,3 +105,101 @@ class TicketOut(TicketListItemOut):
     confidence: float | None
     classification_reasoning: str | None
     updated_at: datetime
+
+
+class RunOut(BaseSchema):
+    """Latest AI run of a ticket, as shown on the detail page."""
+
+    id: int
+    status: RunStatus
+    escalated: bool
+    duration_ms: int | None
+    error_message: str | None
+
+
+class ReplyOut(BaseSchema):
+    """The AI draft and what the reviewer did with it."""
+
+    id: int
+    draft_body: str
+    final_body: str | None
+    edited: bool
+    review_action: ReviewAction | None
+    reject_reason: str | None
+    reviewed_at: datetime | None
+
+
+class SourceOut(BaseModel):
+    """A KB article the draft cites. `deleted` = the article was removed after the draft."""
+
+    id: int
+    title: str | None
+    score: float | None
+    deleted: bool
+
+
+class TicketDetailOut(TicketOut):
+    """Ticket detail with the latest run, the reply and its sources (BE-009).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description Returned by create, get and the review actions. The classification is the
+    flat `category` ... `classification_reasoning` fields of TicketOut.
+    """
+
+    latest_run: RunOut | None
+    reply: ReplyOut | None
+    sources: list[SourceOut]
+
+
+class ApproveRequest(BaseModel):
+    """Body of `POST /api/tickets/{id}/approve`: no body = send the draft as it is."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    body: str | None = Field(default=None, min_length=1, max_length=5000)
+
+
+class RejectRequest(BaseModel):
+    """Body of `POST /api/tickets/{id}/reject`."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    reason: str = Field(min_length=5, max_length=500)
+
+
+class StepStatusOut(BaseSchema):
+    """One agent step for the live tracker (no output, to keep polling cheap)."""
+
+    agent: AgentName
+    state: StepState
+    started_at: datetime | None
+    finished_at: datetime | None
+
+
+class RunStatusOut(BaseSchema):
+    """Run part of the status payload."""
+
+    id: int
+    status: RunStatus
+    started_at: datetime | None
+    finished_at: datetime | None
+    duration_ms: int | None
+    error_message: str | None
+
+
+class TicketStatusOut(BaseModel):
+    """`GET /api/tickets/{id}/status` (BE-010): small payload for polling every 2-3 s.
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description Steps always in pipeline order; `run` is null for a ticket that never ran.
+    """
+
+    ticket_status: TicketStatus
+    run: RunStatusOut | None
+    steps: list[StepStatusOut]

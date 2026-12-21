@@ -1,11 +1,15 @@
 """Every /api endpoint needs a login (401) and its own right (403); /health is public (BE-023)."""
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.main import app
-from app.models import Ticket
+from app.models import KbArticle, Ticket
+from app.models.enums import TicketCategory
+from app.models.kb_article import EMBEDDING_DIM
 from app.services import kb_service
 from tests.conftest import ALL_PERMISSIONS, TokenFactory
 
@@ -16,27 +20,63 @@ VALID_TICKET = {
     "body": "I reset my password but the login page still says invalid credentials.",
 }
 
-# (method, path, right, status when allowed). Ticket 1 is created by the `ticket` fixture.
+VALID_ARTICLE = {
+    "title": "Changing your plan",
+    "content": "Open Billing, choose a plan and confirm the change.",
+    "category": "BILLING",
+}
+
+# (method, path, right, status when allowed). Ticket 1 and article 1 come from the fixtures.
+# The review actions answer 409 when allowed: ticket 1 is NEW, so the status rule refuses them
+# (the point here is that the right let the call through).
 ENDPOINTS = [
     ("POST", "/api/tickets", "tickets.create", 201),
     ("GET", "/api/tickets", "tickets.view", 200),
     ("GET", "/api/tickets/1", "tickets.view", 200),
+    ("GET", "/api/tickets/1/status", "tickets.view", 200),
+    ("POST", "/api/tickets/1/approve", "tickets.review", 409),
+    ("POST", "/api/tickets/1/reject", "tickets.review", 409),
+    ("POST", "/api/tickets/1/resolve", "tickets.review", 409),
     ("DELETE", "/api/tickets/1", "tickets.delete", 204),
     ("GET", "/api/analytics/summary", "dashboard.view", 200),
     ("POST", "/api/kb/search", "kb.view", 200),
+    ("GET", "/api/kb/articles", "kb.view", 200),
+    ("GET", "/api/kb/articles/1", "kb.view", 200),
+    ("POST", "/api/kb/articles", "kb.create", 201),
+    ("PUT", "/api/kb/articles/1", "kb.edit", 200),
+    ("DELETE", "/api/kb/articles/1", "kb.delete", 204),
 ]
 
-# Valid body per POST path, so an allowed call does not fail validation.
+# Valid body per (method, path), so an allowed call does not fail validation.
 BODIES = {
-    "/api/tickets": VALID_TICKET,
-    "/api/kb/search": {"query": "forgot password"},
+    ("POST", "/api/tickets"): VALID_TICKET,
+    ("POST", "/api/tickets/1/reject"): {"reason": "Wrong answer"},
+    ("POST", "/api/kb/search"): {"query": "forgot password"},
+    ("POST", "/api/kb/articles"): VALID_ARTICLE,
+    ("PUT", "/api/kb/articles/1"): VALID_ARTICLE,
 }
 
 
 @pytest.fixture(autouse=True)
 def _no_embedding_calls(monkeypatch: pytest.MonkeyPatch) -> None:
-    # The KB search would call Voyage AI; these tests only check login and rights.
+    # Search and article saves would call Voyage AI; these tests only check login and rights.
     monkeypatch.setattr(kb_service, "search_kb", lambda *args, **kwargs: [])
+    monkeypatch.setattr(
+        kb_service, "embed_documents", lambda texts: [[0.1] * EMBEDDING_DIM for _ in texts]
+    )
+
+
+@pytest.fixture(autouse=True)
+def article(db: Session) -> KbArticle:
+    row = KbArticle(
+        title="Existing article",
+        content="Some article content for tests.",
+        category=TicketCategory.GENERAL,
+        embedding=[0.1] * EMBEDDING_DIM,
+    )
+    db.add(row)
+    db.commit()
+    return row
 
 
 @pytest.fixture
@@ -53,8 +93,7 @@ def ticket(db: Session) -> Ticket:
 
 
 def call(client: TestClient, method: str, path: str):
-    body = BODIES.get(path) if method == "POST" else None
-    return client.request(method, path, json=body)
+    return client.request(method, path, json=BODIES.get((method, path)))
 
 
 Endpoint = tuple[str, str, str, int]
@@ -111,11 +150,12 @@ def test_invalid_cookie_returns_401(client: TestClient) -> None:
 
 def test_every_api_route_is_in_the_permission_table() -> None:
     # A new /api endpoint must get a row in ENDPOINTS (and a right in BE-023), or this test fails.
-    tested = {(method, path.replace("/1", "/{ticket_id}")) for method, path, _, _ in ENDPOINTS}
+    # Compare with every id written as {id}: "/api/tickets/1" and "/api/tickets/{ticket_id}".
+    tested = {(method, re.sub(r"/\d+", "/{id}", path)) for method, path, _, _ in ENDPOINTS}
     # Read the routes from the OpenAPI schema: `app.routes` only lists included routers as a whole.
     paths = app.openapi()["paths"]
     api_routes = [
-        (method.upper(), path)
+        (method.upper(), re.sub(r"\{\w+\}", "{id}", path))
         for path, operations in paths.items()
         if path.startswith("/api")
         for method in operations

@@ -11,7 +11,7 @@
 | Estimate | 3 h (Day 13 shared with FE-006, 5 h) |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | Done |
 | Depends on | BE-009 |
 | Blocks | FE-006 |
 
@@ -47,6 +47,11 @@ A light endpoint the UI can poll to show live per-agent progress.
 ## Test plan
 
 - Pytest with seeded run/steps in each state.
+
+## Changed during build
+
+- SSE stream not built (optional): the UI polls `/status` every 2-3 s.
+- `run` is null and `steps` empty for a ticket that never ran.
 
 ## Definition of done
 

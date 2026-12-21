@@ -246,10 +246,10 @@ Each ticket has its own file in [template/](template/). Blank ticket format: [te
 | [BE-006](template/BE-006-knowledge-base-vector-search.md) | Knowledge base seed + pgvector search tool | 7 | 22-Dec-2026 | Week 2 | High | 8 | BE-004 | Done |
 | [BE-007](template/BE-007-kb-searcher-reply-writer-agents.md) | KB Searcher + Reply Writer agents | 8 | 23-Dec-2026 | Week 2 | High | 8 | BE-006 | In Progress |
 | [BE-008](template/BE-008-crewai-flow.md) | Assemble CrewAI Flow with routing | 9 | 24-Dec-2026 | Week 2 | High | 8 | BE-005, BE-007 | In Progress |
-| [BE-009](template/BE-009-integrate-crew-with-fastapi.md) | Integrate crew with FastAPI (background job) | 10 | 28-Dec-2026 | Week 2 | High | 8 | BE-008 | Not Started |
-| [BE-010](template/BE-010-ticket-status-api.md) | Ticket run status API (polling + optional SSE) | 13 | 31-Dec-2026 | Week 3 | Medium | 3 | BE-009 | Not Started |
-| [BE-011](template/BE-011-review-workflow-api.md) | Approve / Edit / Reject / Resolve API | 14 | 04-Jan-2027 | Week 3 | High | 4 | BE-009 | Not Started |
-| [BE-012](template/BE-012-kb-management-api.md) | KB articles CRUD API with re-embedding | 15 | 05-Jan-2027 | Week 3 | Medium | 3 | BE-006 | Not Started |
+| [BE-009](template/BE-009-integrate-crew-with-fastapi.md) | Integrate crew with FastAPI (background job) | 10 | 28-Dec-2026 | Week 2 | High | 8 | BE-008 | In Progress |
+| [BE-010](template/BE-010-ticket-status-api.md) | Ticket run status API (polling + optional SSE) | 13 | 31-Dec-2026 | Week 3 | Medium | 3 | BE-009 | Done |
+| [BE-011](template/BE-011-review-workflow-api.md) | Approve / Edit / Reject / Resolve API | 14 | 04-Jan-2027 | Week 3 | High | 4 | BE-009 | Done |
+| [BE-012](template/BE-012-kb-management-api.md) | KB articles CRUD API with re-embedding | 15 | 05-Jan-2027 | Week 3 | Medium | 3 | BE-006 | In Progress |
 | [BE-013](template/BE-013-analytics-api.md) | Analytics summary API | 16 | 06-Jan-2027 | Week 4 | Medium | 3 | BE-011 | Done |
 | [BE-014](template/BE-014-error-handling-guardrails.md) | Error handling and guardrails | 17 | 07-Jan-2027 | Week 4 | High | 6 | BE-009 | Not Started |
 | [BE-015](template/BE-015-backend-testing-accuracy.md) | Pytest suite + classification accuracy run | 18 | 08-Jan-2027 | Week 4 | High | 5 | BE-014 | Not Started |

@@ -1,38 +1,55 @@
-"""Ticket endpoints: create, list, get, delete (`/api/tickets`). Each needs a right (BE-023)."""
+"""Ticket endpoints (`/api/tickets`): CRUD, live status and review actions. Each needs a right."""
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
 
 from app.api.deps import DbSession, IdPath, Pagination, require_permission
-from app.models.ticket import Ticket
 from app.schemas.common import ErrorResponse, Page
-from app.schemas.ticket import TicketCreate, TicketListItemOut, TicketListQuery, TicketOut
-from app.services import ticket_service
+from app.schemas.ticket import (
+    ApproveRequest,
+    RejectRequest,
+    TicketCreate,
+    TicketDetailOut,
+    TicketListItemOut,
+    TicketListQuery,
+    TicketStatusOut,
+)
+from app.services import runner, ticket_service
 
 router = APIRouter()
 
 _NOT_FOUND: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorResponse, "description": "Ticket not found"}
 }
+_REVIEW_ERRORS: dict[int | str, dict[str, Any]] = {
+    **_NOT_FOUND,
+    409: {"model": ErrorResponse, "description": "Not allowed in the ticket's current status"},
+}
 
 
 @router.post(
     "",
-    response_model=TicketOut,
+    response_model=TicketDetailOut,
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(require_permission("tickets.create"))],
 )
-def create_ticket(payload: TicketCreate, db: DbSession) -> Ticket:
-    """Create a ticket from the web form.
+def create_ticket(
+    payload: TicketCreate, db: DbSession, background_tasks: BackgroundTasks
+) -> TicketDetailOut:
+    """Create a ticket from the web form and start the AI pipeline in the background.
 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
-    @updated 2026-12-14
-    @description Returns the new ticket (201) with status NEW. Needs `tickets.create`.
+    @updated 2026-12-21
+    @description Returns at once (201): ticket NEW with a QUEUED run. Poll
+    `GET /api/tickets/{id}/status` for progress. Needs `tickets.create`.
     """
-    return ticket_service.create_ticket(db, payload)
+    ticket = ticket_service.create_ticket(db, payload)
+    run = runner.start_run(db, ticket)
+    background_tasks.add_task(runner.run_pipeline, run.id)
+    return ticket_service.build_detail(db, ticket)
 
 
 @router.get(
@@ -59,20 +76,95 @@ def list_tickets(
 
 @router.get(
     "/{ticket_id}",
-    response_model=TicketOut,
+    response_model=TicketDetailOut,
     responses=_NOT_FOUND,
     dependencies=[Depends(require_permission("tickets.view"))],
 )
-def get_ticket(ticket_id: IdPath, db: DbSession) -> Ticket:
-    """Get one ticket.
+def get_ticket(ticket_id: IdPath, db: DbSession) -> TicketDetailOut:
+    """Get one ticket with its latest run, reply and sources.
 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
-    @updated 2026-12-14
-    @description Ticket detail, 404 when the id does not exist. Needs `tickets.view`.
+    @updated 2026-12-21
+    @description 404 when the id does not exist. Needs `tickets.view`.
     """
-    return ticket_service.get_ticket(db, ticket_id)
+    return ticket_service.get_ticket_detail(db, ticket_id)
+
+
+@router.get(
+    "/{ticket_id}/status",
+    response_model=TicketStatusOut,
+    responses=_NOT_FOUND,
+    dependencies=[Depends(require_permission("tickets.view"))],
+)
+def get_ticket_status(ticket_id: IdPath, db: DbSession) -> TicketStatusOut:
+    """Live progress of the AI run, for polling every 2-3 s (BE-010).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description Ticket status, latest run and its steps (no outputs). Needs `tickets.view`.
+    """
+    return ticket_service.get_status(db, ticket_id)
+
+
+@router.post(
+    "/{ticket_id}/approve",
+    response_model=TicketDetailOut,
+    responses=_REVIEW_ERRORS,
+    dependencies=[Depends(require_permission("tickets.review"))],
+)
+def approve_ticket(
+    ticket_id: IdPath, db: DbSession, payload: ApproveRequest | None = None
+) -> TicketDetailOut:
+    """Approve the AI draft, optionally edited (BE-011).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description Body `{body?}`; a changed body sets `edited=true`. Only from AI_DRAFTED (409).
+    Needs `tickets.review`.
+    """
+    return ticket_service.approve(db, ticket_id, payload or ApproveRequest())
+
+
+@router.post(
+    "/{ticket_id}/reject",
+    response_model=TicketDetailOut,
+    responses=_REVIEW_ERRORS,
+    dependencies=[Depends(require_permission("tickets.review"))],
+)
+def reject_ticket(ticket_id: IdPath, db: DbSession, payload: RejectRequest) -> TicketDetailOut:
+    """Reject the AI draft with a reason of 5-500 characters (BE-011).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description Only from AI_DRAFTED (409). Needs `tickets.review`.
+    """
+    return ticket_service.reject(db, ticket_id, payload)
+
+
+@router.post(
+    "/{ticket_id}/resolve",
+    response_model=TicketDetailOut,
+    responses=_REVIEW_ERRORS,
+    dependencies=[Depends(require_permission("tickets.review"))],
+)
+def resolve_ticket(ticket_id: IdPath, db: DbSession) -> TicketDetailOut:
+    """Close the ticket (BE-011).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description Only from APPROVED, REJECTED or ESCALATED (409). Needs `tickets.review`.
+    """
+    return ticket_service.resolve(db, ticket_id)
 
 
 @router.delete(

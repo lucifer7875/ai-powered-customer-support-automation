@@ -11,7 +11,7 @@
 | Estimate | 3 h (Day 15 shared with FE-008, 5 h) |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | In Progress |
 | Depends on | BE-006 |
 | Blocks | FE-008 |
 
@@ -48,6 +48,14 @@ KB articles can be managed from the UI and stay searchable after every change.
 ## Test plan
 
 - Pytest with a fake embedder: create, update (re-embed called), update without text change (not called), delete, duplicate title.
+
+## Changed during build
+
+- PUT replaces all fields (title, content, category); a category-only change does not re-embed.
+- Duplicate titles are checked ignoring case, before the paid embedding call; the unique index still catches two
+  saves at the same moment (409 too).
+- The list is sorted by last change, newest first.
+- Status stays In Progress until "edit an article, search reflects it" is checked in Docker with the Voyage key.
 
 ## Definition of done
 

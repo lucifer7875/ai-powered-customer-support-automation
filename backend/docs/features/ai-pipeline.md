@@ -1,6 +1,6 @@
 # AI pipeline: knowledge base search, agents and Flow
 
-Updated: 2026-12-15
+Updated: 2026-12-21
 
 ## Overview
 Three CrewAI agents handle a ticket: the **Classifier** labels it (category, priority, sentiment,
@@ -59,10 +59,22 @@ flowchart LR
 | Method | Path | Right | Success | Errors |
 | --- | --- | --- | --- | --- |
 | POST | `/api/kb/search` | `kb.view` | 200 `KbSearchHit[]` | 401, 403, 422, 502 |
+| GET | `/api/kb/articles?q=&category=&page=&page_size=` | `kb.view` | 200 `Page[KbArticleOut]` | 401, 403, 422 |
+| GET | `/api/kb/articles/{id}` | `kb.view` | 200 `KbArticleOut` | 404 |
+| POST | `/api/kb/articles` | `kb.create` | 201 `KbArticleOut` | 409 `DUPLICATE_TITLE`, 422, 502 |
+| PUT | `/api/kb/articles/{id}` | `kb.edit` | 200 `KbArticleOut` | 404, 409, 422, 502 |
+| DELETE | `/api/kb/articles/{id}` | `kb.delete` | 204 | 404 |
 
 - Body: `{"query": str 2-1000, "top_k": 1-10 (default KB_TOP_K), "category": optional TicketCategory}`;
   unknown fields are a 422.
 - 502 `EMBEDDING_FAILED`: Voyage failed, rate limit retries ran out, or `VOYAGE_API_KEY` is empty.
+- Article body (create and PUT, all fields): `{title 3-200, content 20-10000, category}`; extra fields 422.
+  `KbArticleOut` = `id, title, content, category, created_at, updated_at`; the embedding is never returned.
+- Create embeds `title + content` before saving: if Voyage fails nothing is saved (no article without a vector).
+  PUT re-embeds only when the title or content changed (a category change costs no Voyage call).
+- Titles are unique ignoring case (409 with `field_errors.title`, checked before the paid embedding call; the
+  unique index catches two saves at the same moment). List `q` matches title or content, `%` and `_` literal.
+- Delete keeps `replies.source_article_ids`; the ticket detail shows such a source as `deleted: true`.
 
 ```json
 [
@@ -102,7 +114,7 @@ them only in `backend/ticket-service/.env`.
 - `app/agents/crew.py`: `classify_ticket`, `search_articles`, `write_reply`, `check_sources`
 - `app/agents/flow.py`: `TicketFlowState`, `TicketFlow`, `escalation_reason`, `run_ticket_flow`
 - `app/services/embeddings.py`: Voyage client; `app/services/kb_service.py`: `search_kb`, `seed_articles`
-- `app/api/routes/kb.py`, `app/schemas/kb.py`: search endpoint
+- `app/api/routes/kb.py`, `app/schemas/kb.py`: search and article endpoints (`kb_service` CRUD functions)
 - `app/scripts/`: `seed_kb`, `classify_samples`, `draft_samples`, `run_flow_samples`
 - `data/kb_articles.json`: 24 articles (7 billing, 6 technical, 7 account, 4 general)
 
@@ -121,11 +133,11 @@ No test calls a real LLM or Voyage.
 - `tests/agents/test_flow.py`: router (urgent, low confidence, at the threshold, normal), `on_step` order, failure.
 - `tests/agents/test_tools.py`, `tests/services/test_embeddings.py` (request shape, order, errors, 429 retry),
   `tests/services/test_kb_service.py` (seed idempotency, data file), `tests/api/test_kb.py` (200, 401, 403,
-  422, 502).
+  422, 502), `tests/api/test_kb_articles.py` (CRUD, re-embed rules, duplicate titles, 502 saves nothing).
 - pgvector ranking: `TEST_DATABASE_URL=postgresql+psycopg://<user>:<password>@127.0.0.1:5433/support_automation pytest tests/services/test_kb_service.py`
   (skipped without it; it rolls back its rows).
 
 ## Known gaps
-- The pipeline is not yet started when a ticket is created and steps are not saved: BE-009 (Phase 8).
+- The seed upserts by title: an article renamed in the API comes back under its old title on the next seed.
 - Invalid LLM output ends the run as failed; turning it into an escalation and a rerun button is BE-014.
 - Voyage free tier (no payment method) is about 3 requests a minute: the 20-ticket run is slow there.

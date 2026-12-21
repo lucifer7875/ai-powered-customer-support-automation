@@ -1,8 +1,11 @@
 """Request and response schemas for the knowledge base search."""
 
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import TicketCategory
+from app.schemas.common import BaseSchema
 
 # Upper limit for `top_k`; the pipeline itself uses KB_TOP_K (3).
 MAX_TOP_K = 10
@@ -40,3 +43,38 @@ class KbSearchHit(BaseModel):
     content: str
     category: TicketCategory
     score: float
+
+
+class KbArticleIn(BaseModel):
+    """Body of `POST /api/kb/articles` and `PUT /api/kb/articles/{id}` (BE-012).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-21
+    @updated 2026-12-21
+    @description PUT replaces all three fields.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    title: str = Field(min_length=3, max_length=200)
+    content: str = Field(min_length=20, max_length=10000)
+    category: TicketCategory
+
+
+class KbArticleListQuery(BaseModel):
+    """Filters for `GET /api/kb/articles` (paging comes from `Pagination`)."""
+
+    q: str | None = Field(default=None, max_length=200, description="Search in title and content")
+    category: TicketCategory | None = None
+
+
+class KbArticleOut(BaseSchema):
+    """A KB article without its embedding (the vector is never sent to clients)."""
+
+    id: int
+    title: str
+    content: str
+    category: TicketCategory
+    created_at: datetime
+    updated_at: datetime
