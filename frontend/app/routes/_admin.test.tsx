@@ -17,6 +17,8 @@ import {
 import { renderRoutes } from '~/shared/test/render';
 import { server } from '~/shared/test/server';
 
+import { serveList, serveTicket } from '../modules/tickets/pages/tickets-test-utils';
+
 import AdminLayout, { clientLoader as adminLoader, ErrorBoundary } from './_admin';
 import IndexRedirect, { clientLoader as indexLoader } from './_admin._index';
 import Dashboard, {
@@ -25,21 +27,29 @@ import Dashboard, {
   meta as dashboardMeta,
 } from './_admin.dashboard';
 import KbArticles, { handle as kbHandle, meta as kbMeta } from './_admin.kb';
-import TicketDetail, { handle as detailHandle, meta as detailMeta } from './_admin.tickets.$id';
-import TicketList, { handle as listHandle, meta as listMeta } from './_admin.tickets._index';
+import TicketDetail, {
+  clientLoader as detailLoader,
+  handle as detailHandle,
+  meta as detailMeta,
+} from './_admin.tickets.$id';
+import TicketList, {
+  clientLoader as listLoader,
+  handle as listHandle,
+  meta as listMeta,
+} from './_admin.tickets._index';
 import NewTicket, { handle as newHandle, meta as newMeta } from './_admin.tickets.new';
 
 interface ChildRoute {
   path: string;
   Component: () => React.ReactNode;
   handle?: RouteHandle;
-  loader?: (args: { request: Request }) => unknown;
+  loader?: (args: { request: Request; params: Record<string, string | undefined> }) => unknown;
 }
 
 const PAGES: ChildRoute[] = [
-  { path: 'tickets', Component: TicketList, handle: listHandle },
+  { path: 'tickets', Component: TicketList, handle: listHandle, loader: listLoader },
   { path: 'tickets/new', Component: NewTicket, handle: newHandle },
-  { path: 'tickets/:id', Component: TicketDetail, handle: detailHandle },
+  { path: 'tickets/:id', Component: TicketDetail, handle: detailHandle, loader: detailLoader },
   { path: 'kb', Component: KbArticles, handle: kbHandle },
   { path: 'dashboard', Component: Dashboard, handle: dashboardHandle, loader: dashboardLoader },
 ];
@@ -73,9 +83,11 @@ function renderShell(entry: string, extraRoutes: ChildRoute[] = []) {
   );
 }
 
-/** Logged in with `permissions` (default: every right). */
+/** Logged in with `permissions` (default: every right); the ticket pages get a list and ticket 42. */
 function loginAs(permissions?: PermissionKey[]) {
   server.use(meHandler(makeUser(permissions)), summaryHandler());
+  serveList();
+  serveTicket();
 }
 
 /** The sidebar link (the breadcrumb's current page also has role="link" but no href). */
@@ -189,6 +201,7 @@ describe('_admin › login guard and rights', () => {
       }),
       http.post('*/api/auth/refresh', () => HttpResponse.json(makeUser())),
     );
+    serveList();
 
     renderShell('/tickets');
 

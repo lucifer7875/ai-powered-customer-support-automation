@@ -11,7 +11,7 @@
 | Estimate        | 5 h (Day 13 shared with BE-010, 3 h) |
 | Actual          | -                                    |
 | Owner           | Hardik Rajput                        |
-| Status          | Not Started                          |
+| Status          | In Progress                          |
 | Depends on      | FE-005, BE-010                       |
 | Blocks          | FE-010                               |
 
@@ -54,6 +54,11 @@ Users watch the AI agents work on a ticket in real time.
 ## Test plan
 
 - Vitest with fake timers + MSW returning a sequence of status payloads; unmount stops requests.
+
+## Changed during build
+
+- Polling only (BE-010 built no SSE stream). Live run in the browser still to check once Docker and
+  `LLM_API_KEY` are available.
 
 ## Definition of done
 

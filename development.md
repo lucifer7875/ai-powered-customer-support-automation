@@ -27,17 +27,17 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 5 | Theme + auth screens + dashboard | FE-014, FE-015, FE-016, FE-009 (moved from Phase 10) | auth ext. | M1b (UI) | `feat/phase-5-auth-ui` | #5 | Done |
 | 6 | Users + roles UI | FE-017, FE-018 | auth ext. | M1b | `feat/phase-6-users-roles-ui` | #6 | Done |
 | 7 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-7-ai-agents` | #7 | Done |
-| 8 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-8-pipeline-apis` | - | Ready for review |
-| 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | - | Not started |
+| 8 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-8-pipeline-apis` | #8 | Done |
+| 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | - | Ready for review |
 | 10 | KB UI | FE-008 (BE-013 done in Phase 4, FE-009 in Phase 5) | 15-16 | M3 | `feat/phase-10-kb-analytics` | - | Not started |
 | 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Not started |
 | 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Not started |
 
-**Current phase:** Phase 8 (pipeline + review APIs) ready for review on `feat/phase-8-pipeline-apis` (from `main`
-after PR #7; uncommitted, waiting for Hardik's OK to commit). Live checks wait for Docker and `LLM_API_KEY`.
-Phases 0 to 7 are done (PR #1 to #7; Phase 2 and the auth requirements were merged together in PR #3, Phases 3
-and 4 together in PR #4 because the Phase 4 branch was stacked on the Phase 3 commit). The Phase 7 live LLM
-sample runs (BE-005, BE-007, BE-008 acceptance) are still open.
+**Current phase:** Phase 9 (ticket UI) ready for review on `feat/phase-9-ticket-ui` (from `main` after PR #8;
+uncommitted, waiting for Hardik's OK to commit). Phases 0 to 8 are done (PR #1 to #8; Phase 2 and the auth
+requirements were merged together in PR #3, Phases 3 and 4 together in PR #4 because the Phase 4 branch was stacked
+on the Phase 3 commit). Live checks (Phase 7 LLM sample runs, Phase 8 manual checks, Phase 9 browser run) wait for
+Docker and `LLM_API_KEY`.
 
 **Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
 users, editable roles over predefined rights, Super Admin, theme + logo, animated auth screens). The AI phases moved
@@ -368,8 +368,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
   installing as the `node` user instead of `chown -R node_modules`). Raise the VM memory if builds fail again.
 - `frontend/app/shared/lib/upload.ts` posts to `/api/v1/uploads`, which the backend does not serve. No screen uploads
   files in this POC, so it stays unused (decide in Phase 12 whether to remove it).
-- Contract points for Phase 8 (from the screen map): flat classification fields on ticket detail, `sources` for a
-  deleted KB article, no time series in analytics (settled: FE-009 shows breakdown bars, trend chart removed).
+- Contract points from the screen map: all settled (flat classification fields and deleted sources in BE-009, no
+  analytics time series in FE-009).
 - Production has no Vite proxy: a deploy needs a reverse proxy with the same `/api` split (Phase 12 docs).
 
 ## Progress log
@@ -421,3 +421,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | 2026-12-21 | 8 | Built: background AI run on ticket create (`runner.py`, step rows committed live, restart cleanup), ticket detail with run / reply / sources, `GET /status`, approve / reject / resolve with one transition table, KB articles CRUD with re-embedding and duplicate-title check; permission table covers all 15 `/api` routes |
 | 2026-12-21 | 8 | Verified: ruff, pyright, all ticket-service tests (fake Flow and embedder). Docker down, so manual checks pending |
 | 2026-12-21 | 8 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
+| 2026-12-21 | 8 | Hardik committed Phase 8 (`f319081`); merged to `main` in PR #8 (`7f25453`) |
+| 2026-12-21 | 9 | "go" received; branch `feat/phase-9-ticket-ui` created from `main` |
+| 2026-12-21 | 9 | Built: ticket list (filters / sort / paging in URL), New ticket form, detail page (message, classification, sources, banners), live AI tracker (`useRunStatus` per live-updates rules), review panel (approve, edit + approve, reject with reason, resolve, 409 reload); route files now re-export `clientLoader`; `useTableState` accepts `_` in sort fields |
+| 2026-12-21 | 9 | Verified: ESLint (0 warnings), typecheck, all frontend tests, Prettier. Browser run with a live AI pipeline pending Docker and `LLM_API_KEY` |
+| 2026-12-21 | 9 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |

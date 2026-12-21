@@ -146,14 +146,13 @@ human, info = AI at work, success = done well, neutral = no attention needed.
 
 ## Contract check
 
-Every action above maps to an endpoint in `backend/requirement/requirement.md` §6. Live today: ticket create, list,
-get, delete. Points to settle with the backend before the screens that need them:
+Every action above maps to an endpoint in `backend/requirement/requirement.md` §6. All ticket endpoints are live
+since Phase 8. Points settled with the backend:
 
-1. `GET /api/tickets/{id}` keeps classification as flat fields (`category`, `priority`, `sentiment`, `confidence`,
-   `classification_reasoning`), not a nested `classification` object as BE-009 words it. BE-009 adds
-   `latest_run`, `reply` and `sources` next to them.
-2. A KB article deleted after a draft cited it: BE-012 keeps the id in the reply, so `sources` must still return
-   it (for example `title: null`) and the UI shows "Deleted article". Confirm in BE-009.
+1. Settled (BE-009): `GET /api/tickets/{id}` keeps classification as flat fields (`category`, `priority`,
+   `sentiment`, `confidence`, `classification_reasoning`) next to `latest_run`, `reply` and `sources`.
+2. Settled (BE-009): a source whose KB article was deleted comes back as `{ id, title: null, score: null,
+deleted: true }`; the UI shows "Deleted article (#id)".
 3. Settled: `GET /api/analytics/summary` has no time series, so FE-009 shows per-category / priority / status bars
    (trend chart removed).
 

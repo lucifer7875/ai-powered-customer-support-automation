@@ -11,7 +11,7 @@
 | Estimate        | 8 h                                 |
 | Actual          | -                                   |
 | Owner           | Hardik Rajput                       |
-| Status          | Not Started                         |
+| Status          | Done                                |
 | Depends on      | FE-003, BE-004                      |
 | Blocks          | FE-005                              |
 
@@ -64,6 +64,12 @@ Users can submit a ticket and browse all tickets with filters and sorting.
 ## Test plan
 
 - Vitest + MSW: form validation, successful submit redirect, server field error, list with filters updating URL, empty and error states.
+
+## Changed during build
+
+- Sort: status, priority and created date. `useTableState` now accepts `_` in sort fields, so `created_at`
+  (and the users page's `last_login_at`) were silently dropped before this fix.
+- Values are trimmed before sending; limits in `TICKET_LIMITS` match the server.
 
 ## Definition of done
 
