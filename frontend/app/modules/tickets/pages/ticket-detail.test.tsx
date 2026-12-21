@@ -45,7 +45,10 @@ describe('tickets › detail', () => {
     expect(screen.getByText(/My card was charged twice/)).toBeInTheDocument();
     expect(screen.getByText(/Confidence 87%/)).toBeInTheDocument();
     expect(screen.getByText('Duplicate payment on the card.')).toBeInTheDocument();
-    expect(screen.getByText('Duplicate or double charges')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Duplicate or double charges' })).toHaveAttribute(
+      'href',
+      '/kb?article=1',
+    );
     expect(screen.getByText('Deleted article (#2)')).toBeInTheDocument();
     expect(screen.getByText(DRAFT)).toBeInTheDocument();
   });

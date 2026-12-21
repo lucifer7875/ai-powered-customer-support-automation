@@ -28,16 +28,16 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 6 | Users + roles UI | FE-017, FE-018 | auth ext. | M1b | `feat/phase-6-users-roles-ui` | #6 | Done |
 | 7 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-7-ai-agents` | #7 | Done |
 | 8 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-8-pipeline-apis` | #8 | Done |
-| 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | - | Ready for review |
-| 10 | KB UI | FE-008 (BE-013 done in Phase 4, FE-009 in Phase 5) | 15-16 | M3 | `feat/phase-10-kb-analytics` | - | Not started |
+| 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | #9 | Done |
+| 10 | KB UI | FE-008 (BE-013 done in Phase 4, FE-009 in Phase 5) | 15-16 | M3 | `feat/phase-10-kb-ui` | - | Ready for review |
 | 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Not started |
 | 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Not started |
 
-**Current phase:** Phase 9 (ticket UI) ready for review on `feat/phase-9-ticket-ui` (from `main` after PR #8;
-uncommitted, waiting for Hardik's OK to commit). Phases 0 to 8 are done (PR #1 to #8; Phase 2 and the auth
+**Current phase:** Phase 10 (KB UI) ready for review on `feat/phase-10-kb-ui` (from `main` after PR #9;
+uncommitted, waiting for Hardik's OK to commit). Phases 0 to 9 are done (PR #1 to #9; Phase 2 and the auth
 requirements were merged together in PR #3, Phases 3 and 4 together in PR #4 because the Phase 4 branch was stacked
-on the Phase 3 commit). Live checks (Phase 7 LLM sample runs, Phase 8 manual checks, Phase 9 browser run) wait for
-Docker and `LLM_API_KEY`.
+on the Phase 3 commit). Live checks (Phase 7 LLM sample runs, Phase 8 manual checks, Phase 9 and 10 browser runs)
+wait for Docker and `LLM_API_KEY`.
 
 **Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
 users, editable roles over predefined rights, Super Admin, theme + logo, animated auth screens). The AI phases moved
@@ -426,3 +426,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | 2026-12-21 | 9 | Built: ticket list (filters / sort / paging in URL), New ticket form, detail page (message, classification, sources, banners), live AI tracker (`useRunStatus` per live-updates rules), review panel (approve, edit + approve, reject with reason, resolve, 409 reload); route files now re-export `clientLoader`; `useTableState` accepts `_` in sort fields |
 | 2026-12-21 | 9 | Verified: ESLint (0 warnings), typecheck, all frontend tests, Prettier. Browser run with a live AI pipeline pending Docker and `LLM_API_KEY` |
 | 2026-12-21 | 9 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
+| 2026-12-21 | 9 | Hardik committed Phase 9 (`990df8a`); merged to `main` in PR #9 (`dd42c6f`) |
+| 2026-12-21 | 10 | "go" received; branch `feat/phase-10-kb-ui` created from `main` (the plan's branch name `feat/phase-10-kb-analytics` shortened: analytics was done in Phase 5) |
+| 2026-12-21 | 10 | Built: `/kb` list (search, category, paging in URL), add / edit sheet ("Saving and indexing...", read-only without `kb.edit`), delete confirm, `DUPLICATE_TITLE` on title, `EMBEDDING_FAILED` toast, deep link `?article=<id>`; ticket sources link to it |
+| 2026-12-21 | 10 | Verified: ESLint (0 warnings), typecheck, Prettier, all 205 frontend tests. Browser run pending Docker |
+| 2026-12-21 | 10 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |

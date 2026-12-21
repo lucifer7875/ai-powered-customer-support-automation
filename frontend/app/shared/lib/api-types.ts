@@ -93,6 +93,23 @@ export interface TicketReply {
   reviewed_at: string | null;
 }
 
+/** A knowledge base article (`GET /api/kb/articles[/{id}]`); the embedding is never sent. */
+export interface KbArticle {
+  id: number;
+  title: string;
+  content: string;
+  category: TicketCategory;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Body of `POST /api/kb/articles` and `PUT /api/kb/articles/{id}` (PUT replaces all three). */
+export interface KbArticleInput {
+  title: string;
+  content: string;
+  category: TicketCategory;
+}
+
 /** A KB article the draft cites; `deleted` (title null) when the article was removed later. */
 export interface TicketSource {
   id: number;

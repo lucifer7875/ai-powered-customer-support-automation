@@ -11,7 +11,7 @@
 | Estimate        | 5 h (Day 15 shared with BE-012, 3 h) |
 | Actual          | -                                    |
 | Owner           | Hardik Rajput                        |
-| Status          | Not Started                          |
+| Status          | Done                                 |
 | Depends on      | FE-003, BE-012                       |
 | Blocks          | -                                    |
 
@@ -55,6 +55,14 @@ Support managers maintain the FAQ articles the AI answers from.
 ## Test plan
 
 - Vitest + MSW: create, edit, delete confirm, duplicate title error, empty state.
+
+## Changed during build
+
+- No sortable columns: `GET /api/kb/articles` has no sort and lists the most recently changed article first.
+- Users with `kb.view` only open an article read-only (title button); Edit / Delete / Add need their rights.
+- Deep link: closing the sheet drops `?article=`; an id that no longer exists shows a toast. Ticket sources link
+  here (FE-005 card) when the user has `kb.view`.
+- Opening an article from the list does not change the URL.
 
 ## Definition of done
 

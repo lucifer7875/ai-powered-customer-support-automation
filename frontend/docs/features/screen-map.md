@@ -95,8 +95,9 @@ Below `lg` the right column stacks under the left one.
 
 **Knowledge base** (`/kb`)
 
-- Columns: title, category, updated. Filters: `q`, category. Add / edit in `EntitySheet` (title 3-200,
-  category, content 20-10000), delete with `ConfirmDialog`. Deep link `?article=<id>`.
+- Columns: title, category, updated (no sort: newest change first). Filters: `q`, category. Add / edit in
+  `EntitySheet` (title 3-200, category, content 20-10000; "Saving and indexing..."), read-only without `kb.edit`,
+  delete with `ConfirmDialog`. Deep link `?article=<id>` (closing drops it; a missing id shows a toast).
 - Errors: `DUPLICATE_TITLE` on the title field, `EMBEDDING_FAILED` toast.
 
 **Dashboard** (`/dashboard`)
@@ -168,3 +169,5 @@ deleted: true }`; the UI shows "Deleted article (#id)".
 - 2026-12-14: Auth screens, session guard, rights per page / nav, dashboard on real data (FE-015, FE-016, FE-009).
 - 2026-12-14: Users and roles screens (FE-017, FE-018).
 - 2026-12-14: Generated first password, Super Admin password reset, `/set-password` first-login screen.
+- 2026-12-21: Ticket list, new ticket, detail, live AI tracker, review (FE-004 to FE-007).
+- 2026-12-21: Knowledge base screen (FE-008); ticket sources link to `/kb?article=<id>`.
