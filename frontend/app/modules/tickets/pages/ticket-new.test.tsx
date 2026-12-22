@@ -64,6 +64,21 @@ describe('tickets › create', () => {
     expect(await screen.findByText('Use 10-5000 characters')).toBeInTheDocument();
   });
 
+  it('should count only trimmed text, so spaces cannot fill a field', async () => {
+    const { user } = renderTickets('/tickets/new');
+    await user.type(await screen.findByLabelText(/Customer name/), '   ');
+    await user.click(screen.getByRole('button', { name: 'Create ticket' }));
+    expect(await screen.findByText('Customer name is required')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/Customer name/), 'Meera');
+    await user.type(screen.getByLabelText(/Customer email/), 'meera@example.com');
+    await user.type(screen.getByLabelText(/Subject/), '  ab  ');
+    await user.type(screen.getByLabelText(/Message/), 'Help me please');
+    await user.click(screen.getByRole('button', { name: 'Create ticket' }));
+
+    expect(await screen.findByText('Use 3-200 characters')).toBeInTheDocument();
+  });
+
   it('should put server field errors on the field', async () => {
     server.use(
       http.post('*/api/tickets', () =>

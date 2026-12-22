@@ -29,15 +29,15 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 7 | AI agents | BE-005, BE-006, BE-007, BE-008 | 6-9 | - | `feat/phase-7-ai-agents` | #7 | Done |
 | 8 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-8-pipeline-apis` | #8 | Done |
 | 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | #9 | Done |
-| 10 | KB UI | FE-008 (BE-013 done in Phase 4, FE-009 in Phase 5) | 15-16 | M3 | `feat/phase-10-kb-ui` | - | Ready for review |
-| 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Not started |
+| 10 | KB UI | FE-008 (BE-013 done in Phase 4, FE-009 in Phase 5) | 15-16 | M3 | `feat/phase-10-kb-ui` | #10 | Done |
+| 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Ready for review |
 | 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Not started |
 
-**Current phase:** Phase 10 (KB UI) ready for review on `feat/phase-10-kb-ui` (from `main` after PR #9;
-uncommitted, waiting for Hardik's OK to commit). Phases 0 to 9 are done (PR #1 to #9; Phase 2 and the auth
-requirements were merged together in PR #3, Phases 3 and 4 together in PR #4 because the Phase 4 branch was stacked
-on the Phase 3 commit). Live checks (Phase 7 LLM sample runs, Phase 8 manual checks, Phase 9 and 10 browser runs)
-wait for Docker and `LLM_API_KEY`.
+**Current phase:** Phase 11 (hardening + testing) ready for review on `feat/phase-11-hardening` (from `main` after
+PR #10; uncommitted, waiting for Hardik's OK to commit). Phases 0 to 10 are done (PR #1 to #10; Phase 2 and the
+auth requirements were merged together in PR #3, Phases 3 and 4 together in PR #4 because the Phase 4 branch was
+stacked on the Phase 3 commit). Live checks (Phase 7 LLM sample runs, Phase 8 manual checks, Phase 9 to 11 browser
+runs, the BE-015 accuracy run and the FE-011 manual pass) wait for Docker and `LLM_API_KEY`.
 
 **Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
 users, editable roles over predefined rights, Super Admin, theme + logo, animated auth screens). The AI phases moved
@@ -431,3 +431,9 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | 2026-12-21 | 10 | Built: `/kb` list (search, category, paging in URL), add / edit sheet ("Saving and indexing...", read-only without `kb.edit`), delete confirm, `DUPLICATE_TITLE` on title, `EMBEDDING_FAILED` toast, deep link `?article=<id>`; ticket sources link to it |
 | 2026-12-21 | 10 | Verified: ESLint (0 warnings), typecheck, Prettier, all 205 frontend tests. Browser run pending Docker |
 | 2026-12-21 | 10 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
+| 2026-12-22 | 10 | Hardik committed Phase 10 (`75f30f6`); merged to `main` in PR #10 (`afec620`) |
+| 2026-12-22 | 11 | "go" received; branch `feat/phase-11-hardening` created from `main` |
+| 2026-12-22 | 11 | Found: CrewAI's Gemini client ignores `timeout` / `max_retries`, so Gemini calls had no retry or time limit |
+| 2026-12-22 | 11 | Built: retries per agent step with backoff, whole-run timeout, unreadable classification and ungrounded draft escalate, `POST /rerun`, `latest_run_status`, request body limits, run / request ids in runner logs, accuracy report script; UI "AI failed" badge, "Retry AI", trimmed length rules; `docs/test-report.md` |
+| 2026-12-22 | 11 | Verified: ruff, pyright, ticket-service 262 passed (1 skipped), auth-service 116, frontend 210 + ESLint + typecheck. Accuracy run and manual pass pending Docker and `LLM_API_KEY` |
+| 2026-12-22 | 11 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |

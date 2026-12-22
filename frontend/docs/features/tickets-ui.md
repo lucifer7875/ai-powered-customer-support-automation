@@ -1,6 +1,6 @@
 # Tickets UI
 
-Updated: 2026-12-21
+Updated: 2026-12-22
 
 ## Overview
 
@@ -48,6 +48,16 @@ flowchart LR
   `kb.view` the title links to `/kb?article=<id>` (FE-008).
 - Unknown id: the loader throws `ApiError` 404, shown by the shell `RouteErrorBoundary`.
 
+### Failed runs (FE-010)
+
+- The list's status cell adds an "AI failed" badge when `latest_run_status` is `FAILED`.
+- The detail's failed-run banner shows the server's error ("Timed out", "CLASSIFIER failed: ...") and, with
+  `tickets.review`, a "Retry AI" button: `POST /api/tickets/{id}/rerun`, toast "AI run started", page reload. The
+  tracker is keyed by run id, so it starts polling the new run. `RERUN_NOT_ALLOWED` (409) shows a toast and
+  reloads, like `INVALID_STATUS_TRANSITION`.
+- Form lengths are checked on the trimmed text (`trimmedLength` in `shared/lib/validation.ts`), as the server
+  trims before it checks.
+
 ### Live tracker (`components/agent-step-tracker.tsx`, `hooks/use-run-status.ts`)
 
 Follows `project-specific/templates/live-updates.md`:
@@ -69,18 +79,19 @@ Follows `project-specific/templates/live-updates.md`:
 
 ## API
 
-| Screen | Call                                                                                         |
-| ------ | -------------------------------------------------------------------------------------------- |
-| List   | `GET /api/tickets?q&status&category&priority&sort&order&page&page_size`                      |
-| New    | `POST /api/tickets`                                                                          |
-| Detail | `GET /api/tickets/{id}`, `GET /api/tickets/{id}/status`                                      |
-| Review | `POST /api/tickets/{id}/approve` (optional `{ body }`), `/reject` (`{ reason }`), `/resolve` |
+| Screen   | Call                                                                                         |
+| -------- | -------------------------------------------------------------------------------------------- |
+| List     | `GET /api/tickets?q&status&category&priority&sort&order&page&page_size`                      |
+| New      | `POST /api/tickets`                                                                          |
+| Detail   | `GET /api/tickets/{id}`, `GET /api/tickets/{id}/status`                                      |
+| Review   | `POST /api/tickets/{id}/approve` (optional `{ body }`), `/reject` (`{ reason }`), `/resolve` |
+| Retry AI | `POST /api/tickets/{id}/rerun` (202)                                                         |
 
 ## Files
 
 - Pages `app/modules/tickets/pages/ticket-list.tsx`, `ticket-new.tsx`, `ticket-detail.tsx`; routes
   `app/routes/_admin.tickets.*.tsx` (re-export `clientLoader`, `default`, `handle`, `meta`).
-- Components `ticket-filters`, `ticket-message-card`, `ai-result-card`, `agent-step-tracker`, `review-panel`,
+- Components `ticket-banners`, `ticket-filters`, `ticket-message-card`, `ai-result-card`, `agent-step-tracker`, `review-panel`,
   `reject-dialog`; hooks `use-column`, `use-run-status`, `use-ticket-action`; `constants.ts`.
 - Types in `app/shared/lib/api-types.ts` (`TicketDetail`, `TicketRun`, `TicketReply`, `TicketSource`,
   `RunStatusResponse`).
@@ -88,11 +99,11 @@ Follows `project-specific/templates/live-updates.md`:
 ## Tests
 
 - `pages/ticket-list.test.tsx`, `ticket-new.test.tsx`, `ticket-detail.test.tsx`,
+  `ticket-retry.test.tsx` (AI failed flag, Retry AI through to the draft, 409, rights),
   `components/agent-step-tracker.test.tsx` (status sequence, skipped steps, failed run, pause + Retry, unmount,
   hidden tab). Fixtures in `pages/tickets-test-utils.tsx`.
 
 ## Limits
 
 - No per-step durations (would need client-side time math); total run time comes from the server.
-- No "Retry AI" button yet: FE-010 / BE-014 (Phase 11).
 - No SSE: polling only (BE-010 built no stream).

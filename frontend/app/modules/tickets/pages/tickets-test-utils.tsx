@@ -27,6 +27,7 @@ export const LIST_ITEM: TicketListItem = {
   category: 'BILLING',
   priority: 'HIGH',
   created_at: '2026-12-20T10:00:00Z',
+  latest_run_status: 'DONE',
 };
 
 export const DRAFT = 'Hi Meera, we refunded the duplicate charge.';

@@ -11,7 +11,7 @@
 | Estimate        | 2 h (Day 17 shared with BE-014, 6 h) |
 | Actual          | -                                    |
 | Owner           | Hardik Rajput                        |
-| Status          | Not Started                          |
+| Status          | Done                                 |
 | Depends on      | FE-006, BE-014                       |
 | Blocks          | FE-011                               |
 
@@ -42,6 +42,13 @@ Users always understand when the AI failed and can recover without developer hel
 ## Test plan
 
 - Vitest + MSW: failed run fixture and rerun, network error, form validation edge cases.
+
+## Changed during build
+
+- "AI failed" badge next to the ticket status in the list (`latest_run_status` from the API).
+- Request ids were already shown (error toasts and the shell error view); every route already had an error
+  boundary (root + `_admin`).
+- Forms now check lengths on the trimmed text (`trimmedLength`), shared by the ticket and KB forms.
 
 ## Definition of done
 

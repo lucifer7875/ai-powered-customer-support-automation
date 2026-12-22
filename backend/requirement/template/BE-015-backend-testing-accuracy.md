@@ -11,7 +11,7 @@
 | Estimate | 5 h (Day 18 shared with FE-011, 3 h) |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | In Progress |
 | Depends on | BE-014 |
 | Blocks | BE-016 |
 
@@ -42,6 +42,13 @@ Proof that the API works and the classifier meets the >= 80% accuracy target.
 ## Test plan
 
 - `docker compose exec ticket-service pytest -q` and `python -m app.scripts.accuracy_report`.
+
+## Changed during build
+
+- `app.scripts.accuracy_report` runs the full Flow (not only the classifier) so it also records escalations and
+  processing time; it rewrites only the marked section of `docs/test-report.md`.
+- The real accuracy run waits for `LLM_API_KEY` and the Docker stack; the report has the automated test results
+  and the bugs fixed so far.
 
 ## Definition of done
 

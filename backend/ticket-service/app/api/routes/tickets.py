@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
 
 from app.api.deps import DbSession, IdPath, Pagination, require_permission
 from app.schemas.common import ErrorResponse, Page
@@ -16,6 +16,7 @@ from app.schemas.ticket import (
     TicketStatusOut,
 )
 from app.services import runner, ticket_service
+from app.utils.request import get_request_id
 
 router = APIRouter()
 
@@ -35,20 +36,21 @@ _REVIEW_ERRORS: dict[int | str, dict[str, Any]] = {
     dependencies=[Depends(require_permission("tickets.create"))],
 )
 def create_ticket(
-    payload: TicketCreate, db: DbSession, background_tasks: BackgroundTasks
+    payload: TicketCreate, db: DbSession, background_tasks: BackgroundTasks, request: Request
 ) -> TicketDetailOut:
     """Create a ticket from the web form and start the AI pipeline in the background.
 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
-    @updated 2026-12-21
+    @updated 2026-12-22
     @description Returns at once (201): ticket NEW with a QUEUED run. Poll
-    `GET /api/tickets/{id}/status` for progress. Needs `tickets.create`.
+    `GET /api/tickets/{id}/status` for progress. Needs `tickets.create`. The request id goes to
+    the job, so its log lines can be matched with this call.
     """
     ticket = ticket_service.create_ticket(db, payload)
     run = runner.start_run(db, ticket)
-    background_tasks.add_task(runner.run_pipeline, run.id)
+    background_tasks.add_task(runner.run_pipeline, run.id, get_request_id(request))
     return ticket_service.build_detail(db, ticket)
 
 
@@ -165,6 +167,30 @@ def resolve_ticket(ticket_id: IdPath, db: DbSession) -> TicketDetailOut:
     @description Only from APPROVED, REJECTED or ESCALATED (409). Needs `tickets.review`.
     """
     return ticket_service.resolve(db, ticket_id)
+
+
+@router.post(
+    "/{ticket_id}/rerun",
+    response_model=TicketDetailOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses=_REVIEW_ERRORS,
+    dependencies=[Depends(require_permission("tickets.review"))],
+)
+def rerun_ticket(
+    ticket_id: IdPath, db: DbSession, background_tasks: BackgroundTasks, request: Request
+) -> TicketDetailOut:
+    """Run the AI pipeline again after a failed run (BE-014).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-22
+    @updated 2026-12-22
+    @description 202 with the ticket and its new QUEUED run; poll `/status` as after create.
+    Only when the latest run is FAILED (409 RERUN_NOT_ALLOWED). Needs `tickets.review`.
+    """
+    run = ticket_service.rerun(db, ticket_id)
+    background_tasks.add_task(runner.run_pipeline, run.id, get_request_id(request))
+    return ticket_service.get_ticket_detail(db, ticket_id)
 
 
 @router.delete(

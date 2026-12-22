@@ -7,7 +7,7 @@ import { validationMessages } from '~/shared/constants/messages';
 import { apiPost, apiPut } from '~/shared/lib/api';
 import type { KbArticle, KbArticleInput } from '~/shared/lib/api-types';
 import { applyFieldErrors, parseError, toastError } from '~/shared/lib/errors';
-import { showFirstError } from '~/shared/lib/validation';
+import { showFirstError, trimmedLength } from '~/shared/lib/validation';
 
 import {
   articleToForm,
@@ -19,22 +19,10 @@ import {
 
 const FIELD_ORDER = ['title', 'category', 'content'] as const;
 
-/** Required + length rule on the trimmed text (the server trims before it checks). */
-function lengthRule(label: string, limits: { min: number; max: number }) {
-  return {
-    required: validationMessages.required(label),
-    validate: (value: string) => {
-      const length = value.trim().length;
-      if (length >= limits.min && length <= limits.max) return true;
-      return validationMessages.lengthBetween(limits.min, limits.max);
-    },
-  };
-}
-
 const RULES = {
-  title: lengthRule('Title', KB_LIMITS.title),
+  title: trimmedLength('Title', KB_LIMITS.title),
   category: { required: validationMessages.required('Category') },
-  content: lengthRule('Content', KB_LIMITS.content),
+  content: trimmedLength('Content', KB_LIMITS.content),
 };
 
 /** `PUT /api/kb/articles/{id}` for an existing article, else `POST /api/kb/articles`. */

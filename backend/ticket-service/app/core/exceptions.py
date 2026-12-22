@@ -74,3 +74,9 @@ class DuplicateTitleError(ConflictError):
     """A knowledge base article with this title already exists."""
 
     code = "DUPLICATE_TITLE"
+
+
+class RerunNotAllowedError(ConflictError):
+    """Only a ticket whose latest AI run failed can be run again (BE-014)."""
+
+    code = "RERUN_NOT_ALLOWED"

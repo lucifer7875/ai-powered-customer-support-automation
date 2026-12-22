@@ -1,4 +1,3 @@
-import { CircleAlert, TriangleAlert } from 'lucide-react';
 import { useLoaderData } from 'react-router';
 
 import { PageHeader } from '~/shared/components/page-header';
@@ -17,6 +16,7 @@ import type { TicketDetail as Ticket } from '~/shared/lib/api-types';
 import { AgentStepTracker } from '../components/agent-step-tracker';
 import { AiResultCard } from '../components/ai-result-card';
 import { ReviewPanel } from '../components/review-panel';
+import { TicketBanners } from '../components/ticket-banners';
 import { TicketMessageCard } from '../components/ticket-message-card';
 
 const ticketLabel = (id: string | number | undefined) => `Ticket #${id ?? ''}`;
@@ -47,57 +47,6 @@ export async function clientLoader({
   request: Request;
 }) {
   return apiGet<Ticket>(`/api/tickets/${params.id ?? ''}`, undefined, request.signal);
-}
-
-function Banner({
-  tone,
-  title,
-  text,
-}: {
-  tone: 'warning' | 'danger';
-  title: string;
-  text: string;
-}) {
-  const Icon = tone === 'danger' ? CircleAlert : TriangleAlert;
-  return (
-    <div
-      role="status"
-      className={
-        tone === 'danger'
-          ? 'flex gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm'
-          : 'flex gap-3 rounded-xl border border-chart-3/40 bg-chart-3/10 p-4 text-sm'
-      }
-    >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div>
-        <p className="font-medium">{title}</p>
-        <p className="text-muted-foreground">{text}</p>
-      </div>
-    </div>
-  );
-}
-
-/** Escalation and failed-run notices, from the server's ticket and run status. */
-function TicketBanners({ ticket }: { ticket: Ticket }) {
-  const run = ticket.latest_run;
-  return (
-    <>
-      {ticket.status === 'ESCALATED' && (
-        <Banner
-          tone="warning"
-          title="Escalated to a human"
-          text="The AI did not draft a reply: the ticket is urgent or the AI was not sure. Reply to the customer yourself, then mark it resolved."
-        />
-      )}
-      {run?.status === 'FAILED' && (
-        <Banner
-          tone="danger"
-          title="The AI run failed"
-          text={run.error_message ?? 'The AI could not finish this ticket.'}
-        />
-      )}
-    </>
-  );
 }
 
 /**
