@@ -11,7 +11,7 @@
 | Estimate | 6 h (Day 17 shared with FE-010, 2 h) |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | Done |
 | Depends on | BE-009 |
 | Blocks | BE-015, FE-010 |
 
@@ -50,6 +50,19 @@ A pipeline that fails safely, never invents answers and recovers from transient 
 ## Test plan
 
 - Pytest with mocked LLM raising timeout / rate limit; rerun endpoint; ungrounded draft path.
+
+## Changed during build
+
+- Retries per agent step (`app/agents/retry.py`), not in the LLM client: CrewAI's Gemini client ignores
+  `timeout` and `max_retries`. Client retries set to 0 so attempts do not multiply.
+- Whole-run timeout `RUN_TIMEOUT_SECONDS` (120) via a worker thread; the message is "Timed out".
+- An unreadable classifier answer escalates ("Classifier answer could not be read"); a failed LLM call still
+  fails the run (it can be retried with `/rerun`).
+- Rerun needs `tickets.review` and returns 202; 409 code `RERUN_NOT_ALLOWED`.
+- Body limit: 413 `PAYLOAD_TOO_LARGE` above `MAX_REQUEST_BODY_BYTES` (1 MB), 411 for a streamed body.
+- Prompt-injection guard was already in place (Phase 7: `<ticket>` delimiters, closing tag stripped, source
+  checks); a real-LLM check of "ignore previous instructions" is part of the manual pass.
+- Also added for FE-010: `latest_run_status` on list items and detail.
 
 ## Definition of done
 

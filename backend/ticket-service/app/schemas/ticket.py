@@ -76,8 +76,9 @@ class TicketListItemOut(BaseSchema):
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
-    @updated 2026-12-14
+    @updated 2026-12-22
     @description Fields shown in the list table; category and priority are null until classified.
+    `latest_run_status` (null when the AI never ran) lets the list flag failed runs (FE-010).
     """
 
     id: int
@@ -88,6 +89,7 @@ class TicketListItemOut(BaseSchema):
     category: TicketCategory | None
     priority: TicketPriority | None
     created_at: datetime
+    latest_run_status: RunStatus | None = None
 
 
 class TicketOut(TicketListItemOut):

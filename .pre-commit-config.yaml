@@ -84,10 +84,13 @@ repos:
         pass_filenames: false
         files: ^backend/ticket-service/
         stages: [pre-push]
+      # Ignored (2026-12-22, Hardik's decision): CVE-2026-137940 in Pillow 13.0.0, no fixed release yet.
+      # Pulled in only by crewai -> pdfplumber; our code never opens images or PDFs. Remove the flag
+      # once Pillow ships a fix (open item in development.md).
       - id: ticket-service-pip-audit
         name: ticket-service dependency audit (pip-audit)
         language: system
-        entry: sh -c 'cd backend/ticket-service && .venv/bin/pip-audit --skip-editable'
+        entry: sh -c 'cd backend/ticket-service && .venv/bin/pip-audit --skip-editable --ignore-vuln CVE-2026-137940'
         pass_filenames: false
         files: ^backend/ticket-service/
         stages: [pre-push]

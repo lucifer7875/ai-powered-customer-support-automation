@@ -19,9 +19,10 @@ const Pending = () => <span className="text-muted-foreground">-</span>;
  * @author Hardiksinh Rajput
  * @maintainer Hardiksinh Rajput
  * @since 2026-12-21
- * @updated 2026-12-21
+ * @updated 2026-12-22
  * @description Columns of the ticket list (FE-004). The subject is a real link (keyboard and
  * middle-click work); the page also opens a row on click. Sortable: priority, status, created.
+ * The status cell adds "AI failed" when the ticket's latest AI run failed (FE-010).
  */
 export function ticketColumns(): TableColumn<TicketListItem>[] {
   return [
@@ -51,10 +52,13 @@ export function ticketColumns(): TableColumn<TicketListItem>[] {
       sortable: true,
       sortField: 'status',
       cell: (ticket) => (
-        <StatusBadge
-          label={TICKET_STATUS_LABEL[ticket.status]}
-          tone={TICKET_STATUS_TONE[ticket.status]}
-        />
+        <div className="flex flex-wrap gap-1 py-1">
+          <StatusBadge
+            label={TICKET_STATUS_LABEL[ticket.status]}
+            tone={TICKET_STATUS_TONE[ticket.status]}
+          />
+          {ticket.latest_run_status === 'FAILED' && <StatusBadge label="AI failed" tone="danger" />}
+        </div>
       ),
     },
     {

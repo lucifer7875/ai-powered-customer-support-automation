@@ -6,10 +6,11 @@ from collections.abc import Callable
 from typing import Any
 
 from crewai.flow.flow import Flow, listen, router, start
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
-from app.agents.crew import classify_ticket, search_articles, write_reply
+from app.agents.crew import AgentOutputError, classify_ticket, search_articles, write_reply
 from app.agents.outputs import ClassificationResult, DraftReply, FoundArticle
+from app.agents.retry import call_with_retries
 from app.core.config import settings
 from app.models.enums import AgentName, StepState, TicketPriority
 from app.schemas.kb import KbSearchHit
@@ -23,6 +24,10 @@ OnStep = Callable[[AgentName, StepState, dict[str, Any] | None], None]
 ROUTE_ESCALATE = "escalate"
 ROUTE_DRAFT = "draft"
 ROUTE_FAILED = "failed"
+
+# Escalation reasons that are not about the classification itself (BE-014).
+UNREADABLE_CLASSIFICATION = "Classifier answer could not be read"
+NOT_GROUNDED = "Draft not grounded in the knowledge base"
 
 
 class TicketFlowState(BaseModel):
@@ -49,8 +54,9 @@ def escalation_reason(classification: ClassificationResult) -> str:
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-15
-    @updated 2026-12-15
-    @description Rule from BE-008: URGENT, or confidence below CONFIDENCE_THRESHOLD.
+    @updated 2026-12-22
+    @description Rule from BE-008: URGENT, or confidence below CONFIDENCE_THRESHOLD. The Flow also
+    escalates an unreadable classification and an ungrounded draft (BE-014).
     """
     if classification.priority == TicketPriority.URGENT:
         return "Urgent ticket"
@@ -65,10 +71,11 @@ class TicketFlow(Flow[TicketFlowState]):
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-15
-    @updated 2026-12-15
+    @updated 2026-12-22
     @description A failing step is reported as FAILED and saved in `state.error`; the Flow then
-    stops without raising, so the caller decides what to do. The agent functions can be replaced
-    in tests (`classify_fn`, `search_fn`, `write_fn`).
+    stops without raising, so the caller decides what to do. Transient LLM errors are retried
+    per step; an unreadable classifier answer or an ungrounded draft escalates (BE-014). The
+    agent functions can be replaced in tests (`classify_fn`, `search_fn`, `write_fn`).
     """
 
     def __init__(
@@ -87,6 +94,7 @@ class TicketFlow(Flow[TicketFlowState]):
         self._search = search_fn or search_articles
         self._write = write_fn or write_reply
         self._started_at = 0.0
+        self._last_error: Exception | None = None
 
     def _report(
         self, agent: AgentName, state: StepState, output: dict[str, Any] | None = None
@@ -95,12 +103,17 @@ class TicketFlow(Flow[TicketFlowState]):
             self._on_step(agent, state, output)
 
     def _run_step(self, agent: AgentName, work: Callable[[], BaseModel]) -> BaseModel | None:
-        """Run one agent: report RUNNING, then DONE with its output or FAILED with the error."""
+        """Run one agent: report RUNNING, then DONE with its output or FAILED with the error.
+
+        Timeouts, rate limits and server errors are retried first (`call_with_retries`).
+        """
         self._report(agent, StepState.RUNNING)
         started = time.perf_counter()
+        self._last_error = None
         try:
-            output = work()
+            output = call_with_retries(work, f"Agent {agent}")
         except Exception as error:  # noqa: BLE001  (any agent error ends the run as FAILED)
+            self._last_error = error
             # Only the error type is logged: the message may quote ticket text.
             logger.warning("Agent %s failed: %s", agent, type(error).__name__)
             self.state.error = f"{agent} failed: {type(error).__name__}"
@@ -122,9 +135,15 @@ class TicketFlow(Flow[TicketFlowState]):
         )
         if isinstance(result, ClassificationResult):
             self.state.classification = result
+        elif isinstance(self._last_error, AgentOutputError | ValidationError):
+            # An answer that does not fit the labels is never guessed: a human takes it (BE-014).
+            self.state.error = None
+            self.state.escalation_reason = UNREADABLE_CLASSIFICATION
 
     @router(classify)
     def route(self) -> str:
+        if self.state.classification is None and self.state.escalation_reason:
+            return ROUTE_ESCALATE
         if self.state.classification is None:
             # The classifier failed: the other agents never run.
             self._report(AgentName.KB_SEARCHER, StepState.SKIPPED)
@@ -171,6 +190,10 @@ class TicketFlow(Flow[TicketFlowState]):
         )
         if isinstance(reply, DraftReply):
             self.state.draft = reply
+            if not reply.grounded:
+                # No valid source: a human answers instead of an unchecked draft (BE-014).
+                self.state.escalated = True
+                self.state.escalation_reason = NOT_GROUNDED
         self._finish()
 
 

@@ -6,9 +6,9 @@ from typing import Any
 from sqlalchemy import ColumnElement, case, or_, select
 from sqlalchemy.orm import InstrumentedAttribute, Session
 
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import ConflictError, NotFoundError, RerunNotAllowedError
 from app.models.ai_run import AgentStep, AiRun
-from app.models.enums import AgentName, ReviewAction, TicketPriority, TicketStatus
+from app.models.enums import AgentName, ReviewAction, RunStatus, TicketPriority, TicketStatus
 from app.models.kb_article import KbArticle
 from app.models.reply import Reply
 from app.models.ticket import Ticket
@@ -23,11 +23,13 @@ from app.schemas.ticket import (
     StepStatusOut,
     TicketCreate,
     TicketDetailOut,
+    TicketListItemOut,
     TicketListQuery,
     TicketOut,
     TicketSort,
     TicketStatusOut,
 )
+from app.services import runner
 from app.services.runner import AGENT_ORDER
 from app.services.ticket_status import ReviewStep, next_status
 from app.utils.db import get_or_404
@@ -80,8 +82,9 @@ def list_tickets(db: Session, filters: TicketListQuery, pagination: PageParams) 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
-    @updated 2026-12-14
+    @updated 2026-12-22
     @description Filters by status / category / priority / text, sorts by an allowlisted column.
+    Each row also gets the status of its latest AI run (one extra query per page, FE-010).
     """
     stmt = select(Ticket)
 
@@ -107,7 +110,30 @@ def list_tickets(db: Session, filters: TicketListQuery, pagination: PageParams) 
     else:
         stmt = stmt.order_by(sort_column.desc(), Ticket.id.desc())
 
-    return paginate(db, stmt, pagination)
+    page = paginate(db, stmt, pagination)
+    run_status = _latest_run_status(db, [ticket.id for ticket in page["items"]])
+    rows = []
+    for ticket in page["items"]:
+        row = TicketListItemOut.model_validate(ticket)
+        row.latest_run_status = run_status.get(ticket.id)
+        rows.append(row)
+    page["items"] = rows
+    return page
+
+
+def _latest_run_status(db: Session, ticket_ids: list[int]) -> dict[int, RunStatus]:
+    """Ticket id -> status of its newest run, for the tickets of one list page."""
+    if not ticket_ids:
+        return {}
+    stmt = (
+        select(AiRun.ticket_id, AiRun.status)
+        .where(AiRun.ticket_id.in_(ticket_ids))
+        .order_by(AiRun.id)
+    )
+    latest: dict[int, RunStatus] = {}
+    for ticket_id, status in db.execute(stmt):
+        latest[ticket_id] = status  # ordered by id, so the newest run is written last
+    return latest
 
 
 def get_ticket(db: Session, ticket_id: int) -> Ticket:
@@ -188,12 +214,13 @@ def build_detail(db: Session, ticket: Ticket) -> TicketDetailOut:
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-21
-    @updated 2026-12-21
-    @description Used by create, get and the review actions (BE-009, BE-011).
+    @updated 2026-12-22
+    @description Used by create, get, rerun and the review actions (BE-009, BE-011, BE-014).
     """
     run = _latest_run(db, ticket.id)
     reply = _latest_reply(db, ticket.id)
     base = TicketOut.model_validate(ticket).model_dump()
+    base["latest_run_status"] = run.status if run else None
     return TicketDetailOut(
         **base,
         latest_run=RunOut.model_validate(run) if run else None,
@@ -314,3 +341,21 @@ def resolve(db: Session, ticket_id: int) -> TicketDetailOut:
     ticket.status = next_status(ticket.status, ReviewStep.RESOLVE)
     db.commit()
     return build_detail(db, ticket)
+
+
+def rerun(db: Session, ticket_id: int) -> AiRun:
+    """Start a new AI run for a ticket whose latest run failed (BE-014).
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-22
+    @updated 2026-12-22
+    @description 409 RERUN_NOT_ALLOWED unless the latest run is FAILED (a ticket that never ran,
+    or whose run is queued, running or done, is refused). The ticket row is locked, so two clicks
+    cannot start two runs. The caller schedules `runner.run_pipeline(run.id)`.
+    """
+    ticket = _ticket_for_review(db, ticket_id)
+    latest = _latest_run(db, ticket.id)
+    if latest is None or latest.status != RunStatus.FAILED:
+        raise RerunNotAllowedError("Only a ticket whose last AI run failed can be run again.")
+    return runner.start_run(db, ticket)

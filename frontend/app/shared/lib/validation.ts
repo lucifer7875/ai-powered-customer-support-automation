@@ -34,6 +34,23 @@ export function maxChars(value: number) {
   return { value, message: validationMessages.maxLength(value) };
 }
 
+/**
+ * Required + length rule checked on the trimmed text, because the server trims before it checks:
+ * "  ab  " is 2 characters there, so it must fail here too (FE-010).
+ */
+export function trimmedLength(label: string, limits: { min: number; max: number }) {
+  return {
+    required: validationMessages.required(label),
+    validate: (value: string) => {
+      const length = value.trim().length;
+      // Only spaces counts as empty, like on the server.
+      if (length === 0) return validationMessages.required(label);
+      if (length >= limits.min && length <= limits.max) return true;
+      return validationMessages.lengthBetween(limits.min, limits.max);
+    },
+  };
+}
+
 /** React Hook Form rule presets that mirror the server rules. */
 export const rules = {
   email: {

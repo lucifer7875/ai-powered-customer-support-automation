@@ -181,8 +181,11 @@ The frontend `ApiError` reads this shape. Keep `DEBUG=false`, otherwise unhandle
 | `LLM_API_KEY` | empty | Key of the provider in `LLM_MODEL` (secret) |
 | `LLM_BASE_URL` | empty | Only for a custom OpenAI-compatible endpoint |
 | `LLM_TEMPERATURE` | `0.1` | Low: labels and grounded replies should not be creative |
-| `LLM_TIMEOUT_SECONDS` | `60` | Timeout of one LLM call |
-| `LLM_MAX_RETRIES` | `2` | Retries of a failed LLM call |
+| `LLM_TIMEOUT_SECONDS` | `60` | Timeout of one LLM call (OpenAI-compatible providers; CrewAI's Gemini client ignores it, `RUN_TIMEOUT_SECONDS` still applies) |
+| `LLM_MAX_RETRIES` | `2` | Retries of one agent step after a timeout, 429 or 5xx (exponential backoff) |
+| `LLM_RETRY_BASE_SECONDS` | `2` | First wait between retries; doubles each time |
+| `RUN_TIMEOUT_SECONDS` | `120` | A whole AI run longer than this ends as FAILED "Timed out" |
+| `MAX_REQUEST_BODY_BYTES` | `1000000` | Larger request bodies get 413 `PAYLOAD_TOO_LARGE` |
 | `CONFIDENCE_THRESHOLD` | `0.6` | Below this classifier confidence a ticket is escalated |
 | `KB_TOP_K` | `3` | Articles returned by the knowledge base search |
 

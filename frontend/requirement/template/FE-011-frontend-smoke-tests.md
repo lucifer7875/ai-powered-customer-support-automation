@@ -11,7 +11,7 @@
 | Estimate        | 3 h (Day 18 shared with BE-015, 5 h) |
 | Actual          | -                                    |
 | Owner           | Hardik Rajput                        |
-| Status          | Not Started                          |
+| Status          | In Progress                          |
 | Depends on      | FE-010                               |
 | Blocks          | FE-012                               |
 
@@ -46,6 +46,12 @@ Confidence that every main user flow works before the demo.
 ## Test plan
 
 - `npm test` locally and in the frontend container.
+
+## Changed during build
+
+- Smoke tests mapped flow by flow in `docs/test-report.md`; new `ticket-retry.test.tsx` covers failed run ->
+  Retry AI -> live run -> draft.
+- Manual end-to-end pass on the Docker stack still to do (checklist in `docs/test-report.md`).
 
 ## Definition of done
 

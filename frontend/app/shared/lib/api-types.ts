@@ -71,6 +71,8 @@ export interface TicketListItem {
   category: TicketCategory | null;
   priority: TicketPriority | null;
   created_at: string;
+  /** Status of the newest AI run; null when the AI never ran (FE-010 "AI failed" flag). */
+  latest_run_status: RunStatus | null;
 }
 
 /** Latest AI run of a ticket (detail page). `duration_ms` is null until the run ends. */

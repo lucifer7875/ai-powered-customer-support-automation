@@ -6,6 +6,7 @@ Kept behind this module so it can move to a real queue later.
 """
 
 import logging
+import threading
 import time
 from datetime import UTC, datetime
 from typing import Any
@@ -14,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agents.flow import TicketFlowState, run_ticket_flow
+from app.core.config import settings
 from app.db.session import SessionLocal
 from app.models.ai_run import AgentStep, AiRun
 from app.models.enums import AgentName, RunStatus, StepState, TicketStatus
@@ -26,6 +28,7 @@ logger = logging.getLogger(__name__)
 AGENT_ORDER = [AgentName.CLASSIFIER, AgentName.KB_SEARCHER, AgentName.REPLY_WRITER]
 
 RESTART_MESSAGE = "Stopped by a server restart"
+TIMEOUT_MESSAGE = "Timed out"
 MAX_ERROR_LENGTH = 500
 
 
@@ -98,15 +101,46 @@ def _save_results(db: Session, run: AiRun, ticket: Ticket, state: TicketFlowStat
         ticket.status = TicketStatus.AI_DRAFTED
 
 
-def run_pipeline(run_id: int) -> None:
+def _fail_open_steps(run: AiRun) -> None:
+    """Steps that never finished (PENDING / RUNNING) end as FAILED with the run."""
+    for step in run.steps:
+        if step.state in (StepState.PENDING, StepState.RUNNING):
+            step.state = StepState.FAILED
+
+
+def _end_run(
+    db: Session, run: AiRun, ticket: Ticket, outcome: dict[str, Any], started: float
+) -> None:
+    """Save what the Flow returned: results + DONE, or FAILED with the Flow's error."""
+    state: TicketFlowState = outcome["state"]
+    _save_results(db, run, ticket, state)
+    if state.error:
+        run.error_message = state.error[:MAX_ERROR_LENGTH]
+        _finish(db, run, RunStatus.FAILED, started)
+    else:
+        _finish(db, run, RunStatus.DONE, started)
+
+
+def _end_failed(db: Session, run: AiRun, message: str, started: float) -> None:
+    """End the run as FAILED with `message`; unfinished steps fail with it."""
+    db.rollback()
+    run.error_message = message
+    _fail_open_steps(run)
+    _finish(db, run, RunStatus.FAILED, started)
+
+
+def run_pipeline(run_id: int, request_id: str | None = None) -> None:
     """Background job: run the Flow for a QUEUED run and save every step and result.
 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-21
-    @updated 2026-12-21
+    @updated 2026-12-22
     @description Run QUEUED -> RUNNING -> DONE, or FAILED with `error_message` (ticket stays NEW).
-    Never raises: a background task has nobody to report an error to except the database.
+    The Flow runs in a worker thread; after RUN_TIMEOUT_SECONDS the run ends as FAILED "Timed out"
+    and later step reports of that thread are ignored (BE-014). Logs carry `run_id` and the
+    `request_id` of the call that started the run. Never raises: a background task has nobody to
+    report an error to except the database.
     """
     with SessionLocal() as db:
         run = db.get(AiRun, run_id)
@@ -120,30 +154,56 @@ def run_pipeline(run_id: int) -> None:
         run.started_at = _now()
         db.commit()
 
-        def on_step(agent: AgentName, state: StepState, output: dict[str, Any] | None) -> None:
-            _save_step(db, steps[agent], state, output)
+        # The worker thread and this job share one session: the lock keeps them apart, and
+        # `stopped` makes a late step report (after a timeout) a no-op.
+        lock = threading.Lock()
+        stopped = threading.Event()
+        outcome: dict[str, Any] = {}
 
-        try:
-            state = run_ticket_flow(
-                ticket.subject,
-                ticket.body,
-                ticket.customer_name,
-                ticket_id=ticket.id,
-                on_step=on_step,
-            )
-            _save_results(db, run, ticket, state)
-            if state.error:
-                run.error_message = state.error[:MAX_ERROR_LENGTH]
-                _finish(db, run, RunStatus.FAILED, started)
-            else:
-                _finish(db, run, RunStatus.DONE, started)
-            logger.info("Run %s for ticket %s finished: %s", run.id, ticket.id, run.status)
-        except Exception as error:  # noqa: BLE001  (the job must always end the run)
-            db.rollback()
-            # Only the error type, no traceback: the message could quote ticket text.
-            logger.error("Run %s crashed: %s", run_id, type(error).__name__)
-            run.error_message = f"Pipeline error: {type(error).__name__}"
-            _finish(db, run, RunStatus.FAILED, started)
+        def on_step(agent: AgentName, state: StepState, output: dict[str, Any] | None) -> None:
+            with lock:
+                if not stopped.is_set():
+                    _save_step(db, steps[agent], state, output)
+
+        def work() -> None:
+            try:
+                outcome["state"] = run_ticket_flow(
+                    ticket.subject,
+                    ticket.body,
+                    ticket.customer_name,
+                    ticket_id=ticket.id,
+                    on_step=on_step,
+                )
+            except Exception as error:  # noqa: BLE001  (reported by the job below)
+                outcome["error"] = error
+
+        worker = threading.Thread(target=work, name=f"ai-run-{run_id}", daemon=True)
+        worker.start()
+        worker.join(settings.run_timeout_seconds)
+
+        with lock:
+            stopped.set()
+            try:
+                if worker.is_alive():
+                    logger.error("Run %s timed out (request_id=%s)", run_id, request_id)
+                    _end_failed(db, run, TIMEOUT_MESSAGE, started)
+                elif "error" in outcome:
+                    # Only the error type, no traceback: the message could quote ticket text.
+                    name = type(outcome["error"]).__name__
+                    logger.error("Run %s crashed: %s (request_id=%s)", run_id, name, request_id)
+                    _end_failed(db, run, f"Pipeline error: {name}", started)
+                else:
+                    _end_run(db, run, ticket, outcome, started)
+                    logger.info(
+                        "Run %s for ticket %s finished: %s (request_id=%s)",
+                        run_id,
+                        ticket.id,
+                        run.status,
+                        request_id,
+                    )
+            except Exception as error:  # noqa: BLE001  (the job must always end the run)
+                logger.error("Run %s could not be saved: %s", run_id, type(error).__name__)
+                _end_failed(db, run, f"Pipeline error: {type(error).__name__}", started)
 
 
 def fail_stale_runs(db: Session) -> int:
@@ -163,9 +223,7 @@ def fail_stale_runs(db: Session) -> int:
         run.status = RunStatus.FAILED
         run.error_message = RESTART_MESSAGE
         run.finished_at = _now()
-        for step in run.steps:
-            if step.state in (StepState.PENDING, StepState.RUNNING):
-                step.state = StepState.FAILED
+        _fail_open_steps(run)
     db.commit()
     if stale:
         logger.warning("Marked %s unfinished runs as failed after a restart", len(stale))

@@ -10,12 +10,11 @@ import { Button } from '~/shared/components/ui/button';
 import { Card, CardContent } from '~/shared/components/ui/card';
 import { Spinner } from '~/shared/components/ui/spinner';
 import { pageTitle } from '~/shared/constants/app';
-import { validationMessages } from '~/shared/constants/messages';
 import type { RouteHandle } from '~/shared/constants/route-handle';
 import { apiPost } from '~/shared/lib/api';
 import type { TicketCreateInput, TicketDetail } from '~/shared/lib/api-types';
 import { applyFieldErrors, parseError, toastError } from '~/shared/lib/errors';
-import { maxChars, rules, showFirstError } from '~/shared/lib/validation';
+import { rules, showFirstError, trimmedLength } from '~/shared/lib/validation';
 
 import { EMPTY_TICKET_FORM, TICKET_LIMITS, type TicketForm } from '../constants';
 
@@ -33,23 +32,12 @@ const ORDER = ['customer_name', 'customer_email', 'subject', 'body'] as const;
 const { subject, body } = TICKET_LIMITS;
 
 // Same rules as the server (`TicketCreate`); the server checks them again.
+// Lengths are checked on the trimmed text, as the server does (FE-010).
 const FIELD_RULES = {
-  customer_name: {
-    required: validationMessages.required('Customer name'),
-    maxLength: maxChars(TICKET_LIMITS.customer_name),
-  },
-  subject: {
-    required: validationMessages.required('Subject'),
-    minLength: {
-      value: subject.min,
-      message: validationMessages.lengthBetween(subject.min, subject.max),
-    },
-  },
-  body: {
-    required: validationMessages.required('Message'),
-    minLength: { value: body.min, message: validationMessages.lengthBetween(body.min, body.max) },
-  },
-} as const;
+  customer_name: trimmedLength('Customer name', { min: 1, max: TICKET_LIMITS.customer_name }),
+  subject: trimmedLength('Subject', subject),
+  body: trimmedLength('Message', body),
+};
 
 /** Trim spaces like the server does, so the counters and rules match what is saved. */
 const trimmed = (values: TicketForm): TicketCreateInput => ({
@@ -84,7 +72,7 @@ function TicketFields({ form }: { form: ReturnType<typeof useForm<TicketForm>> }
           control={form.control}
           name="subject"
           label="Subject"
-          rules={{ ...FIELD_RULES.subject, maxLength: maxChars(subject.max) }}
+          rules={FIELD_RULES.subject}
         />
       </div>
       <div className="sm:col-span-2">
@@ -106,8 +94,9 @@ function TicketFields({ form }: { form: ReturnType<typeof useForm<TicketForm>> }
  * @author Hardiksinh Rajput
  * @maintainer Hardiksinh Rajput
  * @since 2026-12-14
- * @updated 2026-12-21
- * @description Create ticket at `/tickets/new` (FE-004). `POST /api/tickets` starts the AI run on
+ * @updated 2026-12-22
+ * @description Create ticket at `/tickets/new` (FE-004). Lengths are checked on the trimmed text
+ * like the server (FE-010). `POST /api/tickets` starts the AI run on
  * the server; on success we open the ticket, where the live progress shows. Server field errors
  * (422) go on the matching field; other errors show above the buttons and as a toast.
  */

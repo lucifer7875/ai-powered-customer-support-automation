@@ -71,9 +71,16 @@ reviewers cannot act on the same ticket at once.
 | POST | `/api/tickets/{ticket_id}/approve` (`tickets.review`) | 200 `TicketDetailOut` | 404, 409, 422 |
 | POST | `/api/tickets/{ticket_id}/reject` (`tickets.review`) | 200 `TicketDetailOut` | 404, 409, 422 (`field_errors.reason`) |
 | POST | `/api/tickets/{ticket_id}/resolve` (`tickets.review`) | 200 `TicketDetailOut` | 404, 409 |
+| POST | `/api/tickets/{ticket_id}/rerun` (`tickets.review`) | 202 `TicketDetailOut` (new run `QUEUED`) | 404, 409 `RERUN_NOT_ALLOWED` |
 | DELETE | `/api/tickets/{ticket_id}` (`tickets.delete`) | 204, no body | 404 `NOT_FOUND`, 422 |
 
-All also: 401 `UNAUTHENTICATED` (no / bad cookie), 403 `FORBIDDEN` (no right), 503 (public key unreadable).
+All also: 401 `UNAUTHENTICATED` (no / bad cookie), 403 `FORBIDDEN` (no right), 503 (public key unreadable),
+413 `PAYLOAD_TOO_LARGE` (body above `MAX_REQUEST_BODY_BYTES`, checked from `Content-Length` before reading) and
+411 `LENGTH_REQUIRED` (streamed body without `Content-Length`).
+
+**Rerun** (BE-014): only when the latest run is `FAILED` (the ticket row is locked, so two clicks start one run);
+otherwise 409 `RERUN_NOT_ALLOWED`. The new run is processed exactly like the one started by create. List items
+and the detail carry `latest_run_status` (null when the AI never ran), so the list can flag failed runs.
 
 **Create body** (`TicketCreate`, unknown fields such as `status` are rejected, spaces trimmed)
 
@@ -168,7 +175,7 @@ pair.
 
 ## Limitations
 - Background tasks run in the API process (thread pool): a restart loses queued runs (they are marked FAILED at
-  startup). No retry or rerun yet (BE-014). No SSE stream: the UI polls `/status`.
+  startup) and can be started again with `/rerun`. No SSE stream: the UI polls `/status`.
 - No update endpoint for the customer fields; status changes only through the review actions.
 - No reviewer id is stored on the reply.
 - Search is a simple `ILIKE` on subject and body (no full-text index).
@@ -178,3 +185,4 @@ pair.
 - 2026-12-14: Ticket model and CRUD endpoints added (BE-004, commits `0d5efbf`, `5f6700e`).
 - 2026-12-14: Login and rights required on every endpoint (BE-023, Phase 4).
 - 2026-12-21: AI run on create, detail with run / reply / sources, status endpoint, review actions (BE-009, BE-010, BE-011, Phase 8).
+- 2026-12-22: Rerun after a failed run, `latest_run_status` on list and detail, request body limits (BE-014, Phase 11).

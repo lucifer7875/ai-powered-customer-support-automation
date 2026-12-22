@@ -102,8 +102,30 @@ In code: `run_ticket_flow(subject, body, customer_name, ticket_id, on_step)` ret
 ## Configuration
 `VOYAGE_API_KEY`, `EMBEDDING_MODEL`, `EMBEDDING_TIMEOUT_SECONDS`, `EMBEDDING_MAX_RETRIES`, `LLM_MODEL`,
 `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`,
-`CONFIDENCE_THRESHOLD` (0.6), `KB_TOP_K` (3). Table in `ticket-service/README.md`. The two keys are secrets: put
+`LLM_RETRY_BASE_SECONDS` (2), `CONFIDENCE_THRESHOLD` (0.6), `KB_TOP_K` (3), `RUN_TIMEOUT_SECONDS` (120). Table in `ticket-service/README.md`. The two keys are secrets: put
 them only in `backend/ticket-service/.env`.
+
+## Guardrails (BE-014)
+- **Retries:** every agent step is retried after a timeout, 429 or 5xx (`app/agents/retry.py`: up to
+  `LLM_MAX_RETRIES` extra tries, waits 2 s, 4 s, ...). Bad output, a missing key or a 4xx is not retried. The LLM
+  client's own retries are off (`max_retries=0`), so attempts do not multiply. Found during the build: CrewAI's
+  native Gemini client ignores `timeout` and `max_retries`, so before this change Gemini calls had neither.
+- **Run timeout:** the runner runs the Flow in a worker thread and waits `RUN_TIMEOUT_SECONDS`. Past that, the
+  run ends `FAILED` "Timed out", unfinished steps fail, and later step reports of the thread are ignored (lock +
+  stop flag). The thread itself ends when its LLM call returns (Python cannot kill a thread).
+- **Never guess:** a classifier answer that does not fit the output model (`AgentOutputError`, `ValidationError`)
+  escalates the ticket ("Classifier answer could not be read") instead of failing or guessing.
+- **Grounding:** a draft with no valid source (`grounded=false` after `check_sources`) escalates the ticket ("Draft
+  not grounded in the knowledge base"); no reply is stored.
+- **Rerun:** `POST /api/tickets/{id}/rerun` after a failed run (see `tickets.md`).
+- **Logs:** runner lines carry `run_id` and the `request_id` of the call that started the run; error lines carry
+  the error type only.
+
+## Accuracy report (BE-015)
+`python -m app.scripts.accuracy_report [--limit N] [--output PATH]` runs the full Flow on the 20 labelled tickets
+and rewrites the part of `docs/test-report.md` between `<!-- accuracy:start -->` and `<!-- accuracy:end -->`:
+category / priority accuracy, category confusion table, escalations, failures, average and longest time. Needs
+`LLM_API_KEY`, `VOYAGE_API_KEY` and the seeded knowledge base (run it from the venv with the Docker DB up).
 
 ## Files (in `backend/ticket-service/`)
 - `app/agents/__init__.py`: telemetry off
@@ -113,9 +135,10 @@ them only in `backend/ticket-service/.env`.
 - `app/agents/tools.py`: `KBSearchTool` (records every hit in `found`)
 - `app/agents/crew.py`: `classify_ticket`, `search_articles`, `write_reply`, `check_sources`
 - `app/agents/flow.py`: `TicketFlowState`, `TicketFlow`, `escalation_reason`, `run_ticket_flow`
+- `app/agents/retry.py`: `is_transient`, `call_with_retries`
 - `app/services/embeddings.py`: Voyage client; `app/services/kb_service.py`: `search_kb`, `seed_articles`
 - `app/api/routes/kb.py`, `app/schemas/kb.py`: search and article endpoints (`kb_service` CRUD functions)
-- `app/scripts/`: `seed_kb`, `classify_samples`, `draft_samples`, `run_flow_samples`
+- `app/scripts/`: `seed_kb`, `classify_samples`, `draft_samples`, `run_flow_samples`, `accuracy_report`
 - `data/kb_articles.json`: 24 articles (7 billing, 6 technical, 7 account, 4 general)
 
 ## Security
@@ -131,6 +154,10 @@ No test calls a real LLM or Voyage.
 - `tests/agents/test_crew.py`: a fake LLM (`tests/agents/fake_llm.py`) returns JSON; checks parsing,
   delimiters, a real tool call through CrewAI, dropped made-up articles, the source subset rule.
 - `tests/agents/test_flow.py`: router (urgent, low confidence, at the threshold, normal), `on_step` order, failure.
+- `tests/agents/test_retry.py`, `tests/agents/test_flow_guardrails.py`: transient errors, backoff, give-up,
+  unreadable classification and ungrounded draft escalate. `tests/services/test_runner_guardrails.py`: run
+  timeout, late step reports ignored, ids in logs. `tests/utils/test_accuracy_report.py`: report numbers and
+  markers.
 - `tests/agents/test_tools.py`, `tests/services/test_embeddings.py` (request shape, order, errors, 429 retry),
   `tests/services/test_kb_service.py` (seed idempotency, data file), `tests/api/test_kb.py` (200, 401, 403,
   422, 502), `tests/api/test_kb_articles.py` (CRUD, re-embed rules, duplicate titles, 502 saves nothing).
@@ -139,5 +166,6 @@ No test calls a real LLM or Voyage.
 
 ## Known gaps
 - The seed upserts by title: an article renamed in the API comes back under its old title on the next seed.
-- Invalid LLM output ends the run as failed; turning it into an escalation and a rerun button is BE-014.
+- A timed-out worker thread keeps running until its LLM call returns (it can no longer change the run).
+- The accuracy report needs real keys; its numbers are filled in by the first run on the Docker stack.
 - Voyage free tier (no payment method) is about 3 requests a minute: the 20-ticket run is slow there.

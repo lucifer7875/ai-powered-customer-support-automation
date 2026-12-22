@@ -44,13 +44,22 @@ class Settings(BaseSettings):
     # Low temperature: the same ticket should get the same classification.
     llm_temperature: float = 0.1
     llm_timeout_seconds: float = 60.0
+    # Retries of one agent step after a timeout, rate limit (429) or server error (5xx), with
+    # exponential backoff (BE-014). Done by the Flow, because CrewAI's Gemini client has none.
     llm_max_retries: int = 2
+    llm_retry_base_seconds: float = 2.0
 
     # ---------- Pipeline rules ----------
     # Escalate to a human when the classifier is less sure than this (0-1).
     confidence_threshold: float = 0.6
     # Articles the KB search returns.
     kb_top_k: int = 3
+    # A whole AI run (all agents, all retries) longer than this ends as FAILED "Timed out".
+    run_timeout_seconds: float = 120.0
+
+    # ---------- Requests ----------
+    # Larger bodies get 413 before they are read (the biggest valid body, a KB article, is ~10 KB).
+    max_request_body_bytes: int = 1_000_000
 
     @property
     def cors_origin_list(self) -> list[str]:

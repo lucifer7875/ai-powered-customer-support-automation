@@ -15,7 +15,7 @@ def build_llm() -> LLM:
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-15
-    @updated 2026-12-15
+    @updated 2026-12-22
     @description `LLM_MODEL` is `<provider>/<model>`. Gemini uses CrewAI's native client;
     DeepSeek and OpenRouter use its OpenAI-compatible client. `LLM_BASE_URL` is only needed for
     a custom endpoint. Low temperature: labels and grounded replies should not be creative.
@@ -27,7 +27,9 @@ def build_llm() -> LLM:
         "api_key": settings.llm_api_key,
         "temperature": settings.llm_temperature,
         "timeout": settings.llm_timeout_seconds,
-        "max_retries": settings.llm_max_retries,
+        # Retries happen once per agent step in the Flow (`call_with_retries`), for every
+        # provider; client retries on top would multiply the attempts.
+        "max_retries": 0,
     }
     if settings.llm_base_url:
         options["base_url"] = settings.llm_base_url
