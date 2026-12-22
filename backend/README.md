@@ -41,6 +41,10 @@ cp .env.example .env     # Compose DB settings + first Super Admin (SUPERADMIN_*
 docker compose up --build
 ```
 
+On start the ticket service runs `alembic upgrade head`, then `python -m app.scripts.seed_kb --if-empty`: the
+knowledge base is seeded from `ticket-service/data/kb_articles.json` only while it is empty (so UI edits and
+deletes are kept) and only when `VOYAGE_API_KEY` is set. A seed failure is logged and the API starts anyway.
+
 One service locally: see its README (`cd backend/<service>`, create `.venv`, `pip install -e ".[dev]"`).
 
 ## Checks (per service)

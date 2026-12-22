@@ -33,8 +33,12 @@ services:
       CORS_ORIGINS: http://localhost:5173
       # Public key from the auth service, to check the access_token cookie (BE-023).
       JWT_PUBLIC_KEY_PATH: /keys/jwt_public.pem
-    # Migrate first, then run with auto-reload on code changes.
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"
+    # Migrate, seed the knowledge base when it is empty (BE-016; skipped without VOYAGE_API_KEY, and a
+    # Voyage error is logged without stopping the API), then run with auto-reload on code changes.
+    command: >
+      sh -c "alembic upgrade head
+      && (python -m app.scripts.seed_kb --if-empty || echo 'KB seed failed: see the error above; the API starts anyway')
+      && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app"
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

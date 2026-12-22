@@ -76,7 +76,8 @@ docker compose down             # stop (add -v to also delete the database volum
 | New migration | `alembic revision --autogenerate -m "create tickets table"` |
 | Apply migrations | `alembic upgrade head` |
 | Undo last migration | `alembic downgrade -1` |
-| Seed knowledge base | `python -m app.scripts.seed_kb` (needs `VOYAGE_API_KEY`) |
+| Seed knowledge base | `python -m app.scripts.seed_kb` (needs `VOYAGE_API_KEY`; upserts by title) · `--if-empty` seeds only an empty KB (Docker runs this on start) |
+| Accuracy report | `python -m app.scripts.accuracy_report` (needs `LLM_API_KEY`, `VOYAGE_API_KEY` and a seeded KB; writes the results into `docs/test-report.md`) |
 | Agents on samples | `python -m app.scripts.classify_samples` · `draft_samples` · `run_flow_samples` (need `LLM_API_KEY`) |
 
 Tests use an in-memory SQLite database, so they run without PostgreSQL.
@@ -104,7 +105,7 @@ backend/ticket-service/
 │   ├── schemas/             # Pydantic request / response models (common.py: Page, ErrorResponse)
 │   ├── services/            # business logic, one module per feature
 │   ├── agents/              # CrewAI agents, prompts (config/*.yaml), tool and TicketFlow
-│   ├── scripts/             # seed_kb and sample runners (python -m app.scripts.<name>)
+│   ├── scripts/             # seed_kb, accuracy_report and sample runners (python -m app.scripts.<name>)
 │   └── utils/               # shared helpers (see below)
 ├── alembic/                 # migrations (versions/)
 ├── tests/                   # pytest, mirrors app/ structure

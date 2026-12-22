@@ -48,6 +48,8 @@ Pending (Docker and `LLM_API_KEY`). Record the date and result of each line.
 | 6 | Stop the backend: pages show a friendly error with "Try again", no crash | - |
 | 7 | Dashboard numbers match the tickets | - |
 | 8 | Keyboard only and 360 px width on list, detail and KB | - |
+| 9 | Review session: create the 20 labelled tickets, review every draft as a real reviewer would, read "Approved without edits" on the dashboard | - |
+| 10 | Clean clone: `docker compose down -v && docker compose build --no-cache && docker compose up`, KB seeded, demo script runs | - |
 
 ## Bugs found and fixed in the test phase
 
@@ -57,3 +59,43 @@ Pending (Docker and `LLM_API_KEY`). Record the date and result of each line.
 | An unreadable classifier answer failed the run instead of going to a human | Escalated as "Classifier answer could not be read" |
 | An ungrounded draft (no valid source) was stored as `AI_DRAFTED` | Escalated as "Draft not grounded in the knowledge base", no reply stored |
 | New ticket form checked minimum lengths on untrimmed text ("  ab  " passed, then got a 422) | Lengths checked on trimmed text (`trimmedLength`), like the server |
+
+## Results vs success metrics (BE-017, FE-013)
+
+Fill in the Result column from the runs above; "Pending" means the run still needs Docker and the API keys.
+
+| Metric | Target | Result | Source |
+| --- | --- | --- | --- |
+| Classification accuracy on 20 labelled tickets | >= 80% | Pending | Accuracy section above |
+| AI drafts approved without edits | >= 60% | Pending | Dashboard after manual check 9 |
+| Average AI processing time per ticket | < 60 s | Pending | Accuracy section above, dashboard |
+| Whole stack starts with one command | `docker compose up` | Pending (built for it: migrations, roles, Super Admin and KB seed on start) | Manual check 10 |
+| Every endpoint and screen respects the user's rights | 401 / 403 tested, UI hides forbidden actions | Met | `tests/api/test_permissions.py` (every `/api` route), frontend rights tests |
+
+## Lessons learned
+
+- **Check what the framework really does with a setting.** CrewAI's native Gemini client ignored `timeout` and
+  `max_retries`; only reading its code showed it. Retries now sit in our own code, so they hold for any provider.
+- **Escalating beats guessing.** Low confidence, unreadable model output and drafts without a source all go to a
+  human, and a reviewer approves every draft, so a wrong AI answer never reaches a customer by itself.
+- **Keep the AI work out of the request.** Background runs with live status polling made the UI feel fast, and a
+  run timeout plus "Retry AI" made failures recoverable without a developer.
+- **Fake the LLM in tests, measure it separately.** Automated tests never call a real model; the accuracy script
+  measures the real one. Both are needed: green tests say nothing about answer quality.
+- **Seed carefully.** Seeding the knowledge base on every start would undo edits made in the UI, so the start-up
+  seed only fills an empty knowledge base.
+
+## Next steps (after the POC)
+
+1. **Email intake:** create tickets from a support mailbox (IMAP or a provider webhook) instead of the web form.
+2. **Send the approved reply:** email the customer from the app and track the conversation in the ticket.
+3. **Queue workers:** move AI runs from in-process background tasks to a queue (for example Redis + a worker), so
+   runs survive restarts and scale out.
+4. **Monitoring:** structured logs with run and request ids into a log store, metrics for run time, failures and
+   LLM cost, alerts on failed-run spikes.
+5. **Notifications:** tell reviewers when a draft is ready or a ticket is escalated.
+6. **Production deploy:** a reverse proxy for `/api` (the Vite dev proxy is not for production), HTTPS, secrets in
+   a secret store, a production frontend build.
+7. **Quality loop:** use rejected drafts and their reasons to improve prompts and knowledge base articles; rerun
+   the accuracy report after each change.
+
