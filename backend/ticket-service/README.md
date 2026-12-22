@@ -77,6 +77,7 @@ docker compose down             # stop (add -v to also delete the database volum
 | Apply migrations | `alembic upgrade head` |
 | Undo last migration | `alembic downgrade -1` |
 | Seed knowledge base | `python -m app.scripts.seed_kb` (needs `VOYAGE_API_KEY`; upserts by title) · `--if-empty` seeds only an empty KB (Docker runs this on start) |
+| Demo tickets | `python -m app.scripts.seed_demo_tickets` (15 varied tickets from `data/demo_tickets.json`, each run through the real AI; `--no-ai` only creates them; no customer email is sent; existing ones are skipped) |
 | Accuracy report | `python -m app.scripts.accuracy_report` (needs `LLM_API_KEY`, `VOYAGE_API_KEY` and a seeded KB; writes the results into `docs/test-report.md`) |
 | Agents on samples | `python -m app.scripts.classify_samples` · `draft_samples` · `run_flow_samples` (need `LLM_API_KEY`) |
 
@@ -105,7 +106,7 @@ backend/ticket-service/
 │   ├── schemas/             # Pydantic request / response models (common.py: Page, ErrorResponse)
 │   ├── services/            # business logic, one module per feature
 │   ├── agents/              # CrewAI agents, prompts (config/*.yaml), tool and TicketFlow
-│   ├── scripts/             # seed_kb, accuracy_report and sample runners (python -m app.scripts.<name>)
+│   ├── scripts/             # seed_kb, seed_demo_tickets, accuracy_report and sample runners (python -m app.scripts.<name>)
 │   └── utils/               # shared helpers (see below)
 ├── alembic/                 # migrations (versions/)
 ├── tests/                   # pytest, mirrors app/ structure
@@ -187,6 +188,11 @@ The frontend `ApiError` reads this shape. Keep `DEBUG=false`, otherwise unhandle
 | `LLM_RETRY_BASE_SECONDS` | `2` | First wait between retries; doubles each time |
 | `RUN_TIMEOUT_SECONDS` | `120` | A whole AI run longer than this ends as FAILED "Timed out" |
 | `MAX_REQUEST_BODY_BYTES` | `1000000` | Larger request bodies get 413 `PAYLOAD_TOO_LARGE` |
+| `SMTP_HOST`, `SMTP_PORT` | `localhost`, `1025` | Email server for customer emails (ticket received, approved reply, resolved); Docker passes the root `.env` values, else Mailpit |
+| `SMTP_USER`, `SMTP_PASSWORD` | empty | SMTP login (empty = no login, as Mailpit needs) |
+| `SMTP_USE_SSL`, `SMTP_USE_TLS` | `false` | SSL (port 465, e.g. Gmail) or STARTTLS (port 587) |
+| `SMTP_FROM` | `SupportDesk <no-reply@supportdesk.local>` | Sender of customer emails |
+| `EMAIL_BRAND_NAME` | `SupportDesk` | Name in the email signature |
 | `CONFIDENCE_THRESHOLD` | `0.6` | Below this classifier confidence a ticket is escalated |
 | `KB_TOP_K` | `3` | Articles returned by the knowledge base search |
 

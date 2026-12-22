@@ -16,6 +16,7 @@ import { formatDecimal } from '~/shared/lib/format';
 import { cn } from '~/shared/lib/utils';
 
 import { useRunStatus } from '../hooks/use-run-status';
+import { AiTraceButton } from './ai-trace-sheet';
 
 /** Icon per step state; the text label next to it carries the meaning (never the icon alone). */
 function StepIcon({ state }: { state: StepState }) {
@@ -95,10 +96,11 @@ function TrackerBody({ data, paused }: { data: RunStatusResponse | null; paused:
  * @author Hardiksinh Rajput
  * @maintainer Hardiksinh Rajput
  * @since 2026-12-21
- * @updated 2026-12-21
+ * @updated 2026-12-22
  * @description "AI progress" card (FE-006): the three agent steps of the latest run, updated live by
  * `useRunStatus`, the run status and its duration from the server. Step changes are announced in a
- * polite live region. Mount it with `key={run.id}` so a new run starts with fresh state.
+ * polite live region. "How the AI decided" opens the live flow chart and step-by-step trace.
+ * Mount it with `key={run.id}` so a new run starts with fresh state.
  */
 export function AgentStepTracker({ ticketId }: { ticketId: number }) {
   const { data, paused, announcement, resume } = useRunStatus(ticketId);
@@ -115,6 +117,11 @@ export function AgentStepTracker({ ticketId }: { ticketId: number }) {
       <CardContent>
         <TrackerBody data={data} paused={paused} />
         {paused && <PausedNotice onRetry={resume} />}
+        {run && (
+          <div className="mt-4">
+            <AiTraceButton ticketId={ticketId} />
+          </div>
+        )}
         <p className="sr-only" aria-live="polite">
           {announcement}
         </p>

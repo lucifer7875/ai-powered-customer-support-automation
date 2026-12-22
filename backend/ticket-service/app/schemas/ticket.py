@@ -98,14 +98,16 @@ class TicketOut(TicketListItemOut):
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-14
-    @updated 2026-12-14
-    @description List fields plus body and the AI classification fields (null until classified).
+    @updated 2026-12-22
+    @description List fields plus body, the AI classification fields (null until classified)
+    and the message emailed on resolve (null when none was written).
     """
 
     body: str
     sentiment: Sentiment | None
     confidence: float | None
     classification_reasoning: str | None
+    resolution_message: str | None
     updated_at: datetime
 
 
@@ -170,6 +172,17 @@ class RejectRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     reason: str = Field(min_length=5, max_length=500)
+
+
+class ResolveRequest(BaseModel):
+    """Body of `POST /api/tickets/{id}/resolve`: an optional message emailed to the customer.
+
+    No body (or no message) = the customer gets a short "your request is resolved" email.
+    """
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    message: str | None = Field(default=None, min_length=1, max_length=5000)
 
 
 class StepStatusOut(BaseSchema):

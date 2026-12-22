@@ -34,6 +34,7 @@ ENDPOINTS = [
     ("GET", "/api/tickets", "tickets.view", 200),
     ("GET", "/api/tickets/1", "tickets.view", 200),
     ("GET", "/api/tickets/1/status", "tickets.view", 200),
+    ("GET", "/api/tickets/1/ai-trace", "tickets.view", 200),
     ("POST", "/api/tickets/1/approve", "tickets.review", 409),
     ("POST", "/api/tickets/1/reject", "tickets.review", 409),
     ("POST", "/api/tickets/1/resolve", "tickets.review", 409),

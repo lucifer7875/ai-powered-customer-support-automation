@@ -103,7 +103,9 @@ describe('tickets › detail › review', () => {
 
     await approveAsIs(user);
 
-    expect(await screen.findAllByText('Reply approved')).not.toHaveLength(0);
+    expect(
+      await screen.findAllByText('Reply approved and emailed to the customer'),
+    ).not.toHaveLength(0);
     expect(bodies).toEqual([null]);
     await waitFor(() => expect(loads.count).toBe(2));
   });
@@ -120,7 +122,9 @@ describe('tickets › detail › review', () => {
     await user.click(screen.getByRole('button', { name: 'Approve edited reply' }));
 
     await waitFor(() => expect(bodies).toEqual([{ body: 'Hi Meera, the refund is on its way.' }]));
-    expect(await screen.findAllByText('Reply approved')).not.toHaveLength(0);
+    expect(
+      await screen.findAllByText('Reply approved and emailed to the customer'),
+    ).not.toHaveLength(0);
   });
 
   it('should show the server reason error in the reject dialog', async () => {
@@ -154,7 +158,7 @@ describe('tickets › detail › review', () => {
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Mark resolved' }),
     );
 
-    expect(await screen.findAllByText('Ticket resolved')).not.toHaveLength(0);
+    expect(await screen.findAllByText('Ticket resolved and customer emailed')).not.toHaveLength(0);
     expect(bodies).toEqual([null]);
   });
 
@@ -187,5 +191,48 @@ describe('tickets › detail › review', () => {
     renderTickets('/tickets/404');
 
     expect(await screen.findByText('Ticket error')).toBeInTheDocument();
+  });
+});
+
+describe('tickets › detail › resolve email', () => {
+  it('should send the optional message when resolving an escalated ticket', async () => {
+    serveTicket(withTicket({ status: 'ESCALATED', reply: null }));
+    const bodies = serveAction('resolve');
+    const { user } = renderTickets('/tickets/42');
+
+    await user.click(await screen.findByRole('button', { name: 'Mark resolved' }));
+    const dialog = screen.getByRole('alertdialog');
+    await user.type(
+      within(dialog).getByLabelText('Message to the customer (optional)'),
+      '  We fixed your account.  ',
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Mark resolved' }));
+
+    expect(await screen.findAllByText('Ticket resolved and customer emailed')).not.toHaveLength(0);
+    expect(bodies).toEqual([{ message: 'We fixed your account.' }]);
+  });
+
+  it('should send no message when the escalated resolve box is left empty', async () => {
+    serveTicket(withTicket({ status: 'ESCALATED', reply: null }));
+    const bodies = serveAction('resolve');
+    const { user } = renderTickets('/tickets/42');
+
+    await user.click(await screen.findByRole('button', { name: 'Mark resolved' }));
+    await user.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Mark resolved' }),
+    );
+
+    expect(await screen.findAllByText('Ticket resolved and customer emailed')).not.toHaveLength(0);
+    expect(bodies).toEqual([null]);
+  });
+
+  it('should show the message that was sent on resolve', async () => {
+    serveTicket(
+      withTicket({ status: 'RESOLVED', reply: null, resolution_message: 'We fixed it.' }),
+    );
+    renderTickets('/tickets/42');
+
+    expect(await screen.findByText('Message sent on resolve')).toBeInTheDocument();
+    expect(screen.getByText('We fixed it.')).toBeInTheDocument();
   });
 });

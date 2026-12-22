@@ -5,17 +5,20 @@ from typing import Annotated, Any
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
 
 from app.api.deps import DbSession, IdPath, Pagination, require_permission
+from app.schemas.ai_trace import AiTraceOut
 from app.schemas.common import ErrorResponse, Page
 from app.schemas.ticket import (
     ApproveRequest,
     RejectRequest,
+    ResolveRequest,
     TicketCreate,
     TicketDetailOut,
     TicketListItemOut,
     TicketListQuery,
     TicketStatusOut,
 )
-from app.services import runner, ticket_service
+from app.services import ai_trace_service, customer_email, runner, ticket_service
+from app.services.customer_email import CustomerEmail
 from app.utils.request import get_request_id
 
 router = APIRouter()
@@ -27,6 +30,16 @@ _REVIEW_ERRORS: dict[int | str, dict[str, Any]] = {
     **_NOT_FOUND,
     409: {"model": ErrorResponse, "description": "Not allowed in the ticket's current status"},
 }
+
+
+def _customer(ticket: TicketDetailOut) -> CustomerEmail:
+    """Plain values for a customer email (the background task runs after the session closes)."""
+    return CustomerEmail(
+        ticket_id=ticket.id,
+        to=ticket.customer_email,
+        name=ticket.customer_name,
+        subject=ticket.subject,
+    )
 
 
 @router.post(
@@ -46,12 +59,15 @@ def create_ticket(
     @updated 2026-12-22
     @description Returns at once (201): ticket NEW with a QUEUED run. Poll
     `GET /api/tickets/{id}/status` for progress. Needs `tickets.create`. The request id goes to
-    the job, so its log lines can be matched with this call.
+    the job, so its log lines can be matched with this call. The customer is emailed that the
+    request was received.
     """
     ticket = ticket_service.create_ticket(db, payload)
     run = runner.start_run(db, ticket)
+    detail = ticket_service.build_detail(db, ticket)
+    background_tasks.add_task(customer_email.send_ticket_received, _customer(detail))
     background_tasks.add_task(runner.run_pipeline, run.id, get_request_id(request))
-    return ticket_service.build_detail(db, ticket)
+    return detail
 
 
 @router.get(
@@ -112,6 +128,24 @@ def get_ticket_status(ticket_id: IdPath, db: DbSession) -> TicketStatusOut:
     return ticket_service.get_status(db, ticket_id)
 
 
+@router.get(
+    "/{ticket_id}/ai-trace",
+    response_model=AiTraceOut,
+    responses=_NOT_FOUND,
+    dependencies=[Depends(require_permission("tickets.view"))],
+)
+def get_ai_trace(ticket_id: IdPath, db: DbSession) -> AiTraceOut:
+    """How the AI handled the latest run: agent outputs and the routing decision.
+
+    @author Hardiksinh Rajput
+    @maintainer Hardiksinh Rajput
+    @since 2026-12-22
+    @updated 2026-12-22
+    @description Read only, for the "How the AI decided" panel. Needs `tickets.view`.
+    """
+    return ai_trace_service.get_ai_trace(db, ticket_id)
+
+
 @router.post(
     "/{ticket_id}/approve",
     response_model=TicketDetailOut,
@@ -119,18 +153,26 @@ def get_ticket_status(ticket_id: IdPath, db: DbSession) -> TicketStatusOut:
     dependencies=[Depends(require_permission("tickets.review"))],
 )
 def approve_ticket(
-    ticket_id: IdPath, db: DbSession, payload: ApproveRequest | None = None
+    ticket_id: IdPath,
+    db: DbSession,
+    background_tasks: BackgroundTasks,
+    payload: ApproveRequest | None = None,
 ) -> TicketDetailOut:
-    """Approve the AI draft, optionally edited (BE-011).
+    """Approve the AI draft, optionally edited (BE-011), and email it to the customer.
 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-21
-    @updated 2026-12-21
+    @updated 2026-12-22
     @description Body `{body?}`; a changed body sets `edited=true`. Only from AI_DRAFTED (409).
-    Needs `tickets.review`.
+    The final reply is emailed to the customer after the save. Needs `tickets.review`.
     """
-    return ticket_service.approve(db, ticket_id, payload or ApproveRequest())
+    detail = ticket_service.approve(db, ticket_id, payload or ApproveRequest())
+    if detail.reply is not None and detail.reply.final_body:
+        background_tasks.add_task(
+            customer_email.send_reply, _customer(detail), detail.reply.final_body
+        )
+    return detail
 
 
 @router.post(
@@ -157,16 +199,26 @@ def reject_ticket(ticket_id: IdPath, db: DbSession, payload: RejectRequest) -> T
     responses=_REVIEW_ERRORS,
     dependencies=[Depends(require_permission("tickets.review"))],
 )
-def resolve_ticket(ticket_id: IdPath, db: DbSession) -> TicketDetailOut:
-    """Close the ticket (BE-011).
+def resolve_ticket(
+    ticket_id: IdPath,
+    db: DbSession,
+    background_tasks: BackgroundTasks,
+    payload: ResolveRequest | None = None,
+) -> TicketDetailOut:
+    """Close the ticket (BE-011) and email the customer.
 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-21
-    @updated 2026-12-21
-    @description Only from APPROVED, REJECTED or ESCALATED (409). Needs `tickets.review`.
+    @updated 2026-12-22
+    @description Body `{message?}`. Only from APPROVED, REJECTED or ESCALATED (409). The customer
+    gets the message when one is written, else a short "resolved" email. Needs `tickets.review`.
     """
-    return ticket_service.resolve(db, ticket_id)
+    detail = ticket_service.resolve(db, ticket_id, payload or ResolveRequest())
+    background_tasks.add_task(
+        customer_email.send_resolved, _customer(detail), detail.resolution_message
+    )
+    return detail
 
 
 @router.post(

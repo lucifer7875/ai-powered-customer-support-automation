@@ -16,6 +16,7 @@ import { applyFieldErrors } from '~/shared/lib/errors';
 import { REPLY_MAX, reviewActions } from '../constants';
 import { useTicketAction } from '../hooks/use-ticket-action';
 import { RejectDialog } from './reject-dialog';
+import { ResolveDialog } from './resolve-dialog';
 
 type Dialog = 'approve' | 'reject' | 'resolve' | null;
 
@@ -130,9 +131,10 @@ function ActionButtons({
  * @author Hardiksinh Rajput
  * @maintainer Hardiksinh Rajput
  * @since 2026-12-21
- * @updated 2026-12-21
+ * @updated 2026-12-22
  * @description Draft reply and review actions (FE-007): approve as-is (confirm), edit then approve,
- * reject with a reason, resolve. Buttons show only with `tickets.review` and by ticket status; the
+ * reject with a reason, resolve (escalated / rejected tickets may add a message for the customer;
+ * the server emails the approved reply and the resolve email). Buttons show only with `tickets.review` and by ticket status; the
  * server decides `edited` and refuses invalid moves (409, then the page reloads).
  */
 export function ReviewPanel({ ticket }: { ticket: TicketDetail }) {
@@ -147,17 +149,13 @@ export function ReviewPanel({ ticket }: { ticket: TicketDetail }) {
     const error = await send(
       'approve',
       body === undefined ? undefined : { body },
-      'Reply approved',
+      'Reply approved and emailed to the customer',
     );
     if (!error) {
       setEditing(false);
       setDialog(null);
     }
     return error ? error.fieldErrors : null;
-  }
-
-  async function resolve() {
-    if (!(await send('resolve', undefined, 'Ticket resolved'))) setDialog(null);
   }
 
   return (
@@ -176,6 +174,12 @@ export function ReviewPanel({ ticket }: { ticket: TicketDetail }) {
           />
         )}
         {reply && !editing && <ReplyText reply={reply} />}
+        {ticket.resolution_message && (
+          <div className="space-y-1">
+            <h3 className="text-sm font-medium">Message sent on resolve</h3>
+            <p className="text-sm break-words whitespace-pre-wrap">{ticket.resolution_message}</p>
+          </div>
+        )}
         {canAct && !editing && (
           <ActionButtons ticket={ticket} onEdit={() => setEditing(true)} onOpen={setDialog} />
         )}
@@ -195,14 +199,14 @@ export function ReviewPanel({ ticket }: { ticket: TicketDetail }) {
         busy={busy === 'reject'}
         onReject={(reason) => send('reject', { reason }, 'Draft rejected')}
       />
-      <ConfirmDialog
+      <ResolveDialog
         open={dialog === 'resolve'}
         onOpenChange={(open) => !open && setDialog(null)}
-        title="Mark this ticket resolved?"
-        description="Use this once the customer has their answer."
-        confirmLabel="Mark resolved"
         busy={busy === 'resolve'}
-        onConfirm={() => void resolve()}
+        withMessage={ticket.status !== 'APPROVED'}
+        onResolve={(message) =>
+          send('resolve', message ? { message } : undefined, 'Ticket resolved and customer emailed')
+        }
       />
     </Card>
   );

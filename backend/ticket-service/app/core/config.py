@@ -61,6 +61,17 @@ class Settings(BaseSettings):
     # Larger bodies get 413 before they are read (the biggest valid body, a KB article, is ~10 KB).
     max_request_body_bytes: int = 1_000_000
 
+    # ---------- Customer emails (ticket received, approved reply, resolved) ----------
+    # Same SMTP keys as the auth service. Locally Mailpit (port 1025) catches every email.
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_use_ssl: bool = False  # port 465 (Gmail)
+    smtp_use_tls: bool = False  # port 587 (STARTTLS)
+    smtp_from: str = "SupportDesk <no-reply@supportdesk.local>"
+    email_brand_name: str = "SupportDesk"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

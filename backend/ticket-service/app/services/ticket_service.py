@@ -17,6 +17,7 @@ from app.schemas.ticket import (
     ApproveRequest,
     RejectRequest,
     ReplyOut,
+    ResolveRequest,
     RunOut,
     RunStatusOut,
     SourceOut,
@@ -328,17 +329,19 @@ def reject(db: Session, ticket_id: int, data: RejectRequest) -> TicketDetailOut:
     return build_detail(db, ticket)
 
 
-def resolve(db: Session, ticket_id: int) -> TicketDetailOut:
+def resolve(db: Session, ticket_id: int, data: ResolveRequest) -> TicketDetailOut:
     """Close a ticket (BE-011). Only from APPROVED, REJECTED or ESCALATED (else 409).
 
     @author Hardiksinh Rajput
     @maintainer Hardiksinh Rajput
     @since 2026-12-21
-    @updated 2026-12-21
-    @description The ticket becomes RESOLVED.
+    @updated 2026-12-22
+    @description The ticket becomes RESOLVED; the optional message is stored as
+    `resolution_message` (the route emails it to the customer).
     """
     ticket = _ticket_for_review(db, ticket_id)
     ticket.status = next_status(ticket.status, ReviewStep.RESOLVE)
+    ticket.resolution_message = data.message
     db.commit()
     return build_detail(db, ticket)
 
