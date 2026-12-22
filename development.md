@@ -31,14 +31,13 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | #9 | Done |
 | 10 | KB UI | FE-008 (BE-013 done in Phase 4, FE-009 in Phase 5) | 15-16 | M3 | `feat/phase-10-kb-ui` | #10 | Done |
 | 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | #11 | Done |
-| 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Ready for review |
+| 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | #12 | Done |
 
-**Current phase:** Phase 12 (docs + demo) ready for review on `feat/phase-12-docs-demo` (from `main` after
-PR #11; uncommitted, waiting for Hardik's OK to commit). Phases 0 to 11 are done (PR #1 to #11; Phase 2 and the
-auth requirements were merged together in PR #3, Phases 3 and 4 together in PR #4 because the Phase 4 branch was
-stacked on the Phase 3 commit). Live checks (Phase 7 LLM sample runs, Phase 8 manual checks, Phase 9 to 12 browser
-runs, the BE-015 accuracy run, the FE-011 manual pass, the clean Docker build and the demo rehearsal) wait for
-Docker and `LLM_API_KEY`; their results go into `docs/test-report.md`.
+**Current phase:** none: all phases (0 to 12) are done and merged (PR #1 to #12; Phase 2 and the auth
+requirements were merged together in PR #3, Phases 3 and 4 together in PR #4 because the Phase 4 branch was stacked
+on the Phase 3 commit). Still open, waiting for Docker and the API keys: the clean Docker build, the BE-015 accuracy
+run, the FE-011 manual pass, the review session and the demo rehearsal (BE-016, BE-017, FE-012, FE-013 stay In
+Progress until then). Results go into `docs/test-report.md`.
 
 **Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
 users, editable roles over predefined rights, Super Admin, theme + logo, animated auth screens). The AI phases moved
@@ -449,3 +448,4 @@ Actual values: `docs/test-report.md` > Results vs success metrics.
 | 2026-12-22 | 12 | Built: `seed_kb --if-empty` run on start in Compose (seeds only an empty KB, skips without `VOYAGE_API_KEY`, never blocks the API); root README rewrite; backend / frontend README updates; `docs/demo-script.md` (5 showcase tickets, KB, dashboard); dashboard feature doc; metrics, lessons learned and next steps in `docs/test-report.md` |
 | 2026-12-22 | 12 | Verified: ruff, ruff format, pyright, ticket-service 265 passed (1 skipped), Prettier on frontend docs, no em dash. Clean Docker build and rehearsal pending Docker and API keys |
 | 2026-12-22 | 12 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
+| 2026-12-22 | 12 | Hardik committed Phase 12 (`675f4f5`); merged to `main` in PR #12 (`9030b32`) |
