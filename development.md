@@ -370,6 +370,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
   files in this POC, so it stays unused (decide in Phase 12 whether to remove it).
 - Contract points from the screen map: all settled (flat classification fields and deleted sources in BE-009, no
   analytics time series in FE-009).
+- pip-audit ignores CVE-2026-137940 (Pillow 13.0.0, via crewai -> pdfplumber, no fixed release on 2026-12-22;
+  our code never opens images or PDFs). Remove `--ignore-vuln` from `.pre-commit-config.yaml` once Pillow ships a fix.
 - Production has no Vite proxy: a deploy needs a reverse proxy with the same `/api` split (Phase 12 docs).
 
 ## Progress log
