@@ -11,7 +11,7 @@
 | Estimate | 4 h (Day 20 shared with FE-013, 4 h) |
 | Actual | - |
 | Owner | Hardik Rajput |
-| Status | Not Started |
+| Status | In Progress |
 | Depends on | BE-016 |
 | Blocks | - |
 
@@ -46,3 +46,9 @@ Close open backend issues and present results against the success metrics.
 
 - [ ] Acceptance criteria met
 - [ ] Milestone M4 marked Done in the POC plan sheet
+
+## Changed during build
+
+- `docs/test-report.md` has the "Results vs success metrics" table (rights: Met; accuracy, approval rate,
+  processing time and one-command start: Pending), "Lessons learned" and "Next steps (after the POC)".
+- The actual values, the rehearsal and the demo wait for Docker and the API keys.

@@ -11,7 +11,7 @@
 | Estimate        | 4 h (Day 20 shared with BE-017, 4 h) |
 | Actual          | -                                    |
 | Owner           | Hardik Rajput                        |
-| Status          | Not Started                          |
+| Status          | In Progress                          |
 | Depends on      | FE-012                               |
 | Blocks          | -                                    |
 
@@ -41,3 +41,9 @@ A polished UI for the demo and the results presented against the success metrics
 
 - [ ] Acceptance criteria met
 - [ ] Milestone M4 marked Done in the POC plan sheet
+
+## Changed during build
+
+- Dashboard targets are shown on the KPI cards ("Goal: 60% or more", "Goal: under 60 s"); the results table and
+  next steps are in `docs/test-report.md`.
+- Rehearsal and demo wait for Docker and the API keys.

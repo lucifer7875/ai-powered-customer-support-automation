@@ -30,14 +30,15 @@ Status values: `Not started` · `Waiting for go` · `In progress` · `Ready for 
 | 8 | Pipeline + review APIs | BE-009, BE-010, BE-011, BE-012 | 10, 13-15 | M2 | `feat/phase-8-pipeline-apis` | #8 | Done |
 | 9 | Ticket UI | FE-004, FE-005, FE-006, FE-007 | 11-14 | M3 (UI) | `feat/phase-9-ticket-ui` | #9 | Done |
 | 10 | KB UI | FE-008 (BE-013 done in Phase 4, FE-009 in Phase 5) | 15-16 | M3 | `feat/phase-10-kb-ui` | #10 | Done |
-| 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | - | Ready for review |
-| 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Not started |
+| 11 | Hardening + testing | BE-014, FE-010, BE-015, FE-011 | 17-18 | - | `feat/phase-11-hardening` | #11 | Done |
+| 12 | Docs + demo | BE-016, FE-012, BE-017, FE-013 | 19-20 | M4 | `feat/phase-12-docs-demo` | - | Ready for review |
 
-**Current phase:** Phase 11 (hardening + testing) ready for review on `feat/phase-11-hardening` (from `main` after
-PR #10; uncommitted, waiting for Hardik's OK to commit). Phases 0 to 10 are done (PR #1 to #10; Phase 2 and the
+**Current phase:** Phase 12 (docs + demo) ready for review on `feat/phase-12-docs-demo` (from `main` after
+PR #11; uncommitted, waiting for Hardik's OK to commit). Phases 0 to 11 are done (PR #1 to #11; Phase 2 and the
 auth requirements were merged together in PR #3, Phases 3 and 4 together in PR #4 because the Phase 4 branch was
-stacked on the Phase 3 commit). Live checks (Phase 7 LLM sample runs, Phase 8 manual checks, Phase 9 to 11 browser
-runs, the BE-015 accuracy run and the FE-011 manual pass) wait for Docker and `LLM_API_KEY`.
+stacked on the Phase 3 commit). Live checks (Phase 7 LLM sample runs, Phase 8 manual checks, Phase 9 to 12 browser
+runs, the BE-015 accuracy run, the FE-011 manual pass, the clean Docker build and the demo rehearsal) wait for
+Docker and `LLM_API_KEY`; their results go into `docs/test-report.md`.
 
 **Scope change (14-Dec-2026):** auth extension added as phases 3-6 (auth microservice, login and password flows,
 users, editable roles over predefined rights, Super Admin, theme + logo, animated auth screens). The AI phases moved
@@ -350,6 +351,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 
 ## Success metrics (from the POC plan)
 
+Actual values: `docs/test-report.md` > Results vs success metrics.
+
 | Metric | Target | Measured in |
 | --- | --- | --- |
 | Classification accuracy on 20 labelled tickets | >= 80% | Phase 11 |
@@ -367,7 +370,8 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 - Docker Desktop VM has about 3.8 GB RAM; the first frontend image build crashed the daemon once (fixed by
   installing as the `node` user instead of `chown -R node_modules`). Raise the VM memory if builds fail again.
 - `frontend/app/shared/lib/upload.ts` posts to `/api/v1/uploads`, which the backend does not serve. No screen uploads
-  files in this POC, so it stays unused (decide in Phase 12 whether to remove it).
+  files in this POC, so it stays unused (kept in Phase 12: it is starter code used by `FileUpload`; remove both when no
+  upload screen is planned).
 - Contract points from the screen map: all settled (flat classification fields and deleted sources in BE-009, no
   analytics time series in FE-009).
 - pip-audit ignores CVE-2026-137940 (Pillow 13.0.0, via crewai -> pdfplumber, no fixed release on 2026-12-22;
@@ -439,3 +443,9 @@ from 3-8 to 7-12 without other changes. Doc changes live on branch `docs/auth-re
 | 2026-12-22 | 11 | Built: retries per agent step with backoff, whole-run timeout, unreadable classification and ungrounded draft escalate, `POST /rerun`, `latest_run_status`, request body limits, run / request ids in runner logs, accuracy report script; UI "AI failed" badge, "Retry AI", trimmed length rules; `docs/test-report.md` |
 | 2026-12-22 | 11 | Verified: ruff, pyright, ticket-service 262 passed (1 skipped), auth-service 116, frontend 210 + ESLint + typecheck. Accuracy run and manual pass pending Docker and `LLM_API_KEY` |
 | 2026-12-22 | 11 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |
+| 2026-12-22 | 11 | pre-push pip-audit blocked on CVE-2026-137940 (Pillow, no fix); Hardik chose to ignore that one CVE in the ticket-service hook |
+| 2026-12-22 | 11 | Hardik committed Phase 11 (`40731e4`, hook fix `28a5e67`); merged to `main` in PR #11 (`0e038b5`) |
+| 2026-12-22 | 12 | "go" received; branch `feat/phase-12-docs-demo` created from `main` |
+| 2026-12-22 | 12 | Built: `seed_kb --if-empty` run on start in Compose (seeds only an empty KB, skips without `VOYAGE_API_KEY`, never blocks the API); root README rewrite; backend / frontend README updates; `docs/demo-script.md` (5 showcase tickets, KB, dashboard); dashboard feature doc; metrics, lessons learned and next steps in `docs/test-report.md` |
+| 2026-12-22 | 12 | Verified: ruff, ruff format, pyright, ticket-service 265 passed (1 skipped), Prettier on frontend docs, no em dash. Clean Docker build and rehearsal pending Docker and API keys |
+| 2026-12-22 | 12 | Ready for review (uncommitted, waiting for Hardik's OK to commit) |

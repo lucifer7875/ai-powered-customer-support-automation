@@ -11,10 +11,12 @@ show only what your role's rights allow. Login, forgot / reset / change password
 
 ## Contents
 
+- [Screens](#screens)
 - [Architecture](#architecture)
 - [Folder structure](#folder-structure)
 - [Reusable modules](#reusable-modules)
 - [Setup](#setup)
+- [Environment variables](#environment-variables)
 - [Commands](#commands)
 - [Add a component](#add-a-component)
 - [Add a route or module](#add-a-route-or-module)
@@ -22,6 +24,22 @@ show only what your role's rights allow. Login, forgot / reset / change password
 - [Themes, branding and providers](#themes-branding-and-providers)
 - [Conventions](#conventions)
 - [Limitations](#limitations)
+
+## Screens
+
+| Path | Screen | Right | Main API calls |
+| --- | --- | --- | --- |
+| `/login`, `/forgot-password`, `/reset-password` | Sign in and password reset | none | `POST /api/auth/login`, `/forgot-password`, `/reset-password` |
+| `/dashboard` | KPI cards and charts for a date range | `dashboard.view` | `GET /api/analytics/summary` |
+| `/tickets` | Ticket list with search, filters, sort and paging | `tickets.view` | `GET /api/tickets` |
+| `/tickets/new` | Create a ticket (starts the AI run) | `tickets.create` | `POST /api/tickets` |
+| `/tickets/:id` | Detail: live AI steps, classification, sources, draft, approve / edit / reject / resolve, Retry AI | `tickets.view` (+ `tickets.review`) | `GET /api/tickets/{id}`, `GET .../status`, `POST .../approve`, `/reject`, `/resolve`, `/rerun` |
+| `/kb` | Knowledge base articles: add, edit, delete (`?article=<id>` opens one) | `kb.view` | `GET/POST/PUT/DELETE /api/kb/articles` |
+| `/users` | Users: list, add, edit, delete | `users.view` | `/api/users` |
+| `/roles`, `/roles/:id` | Roles and their rights grid | `roles.view` | `/api/roles`, `/api/permissions` |
+| `/account/password` | Change your own password | signed in | `POST /api/auth/change-password` |
+
+Feature docs with the details: `docs/features/` (index in `docs/README.md`).
 
 ## Architecture
 
@@ -54,7 +72,7 @@ How it fits together:
 ## Folder structure
 
 ```text
-react-router-vite-library/
+frontend/
 ├── app/
 │   ├── root.tsx                # <html> Layout, providers (Tooltip, Toaster), HydrateFallback, ErrorBoundary
 │   ├── routes.ts               # flatRoutes(): every file in app/routes/ is a route
@@ -67,8 +85,8 @@ react-router-vite-library/
 │   │   └── _auth.tsx · _auth.login.tsx · _auth.forgot-password.tsx · _auth.reset-password.tsx
 │   ├── modules/
 │   │   ├── auth/               # login, forgot / reset / change password, split-screen auth layout
-│   │   ├── tickets/            # ticket list, create form, detail (placeholders until FE-004 / FE-005)
-│   │   ├── kb/                 # knowledge base articles (placeholder until FE-008)
+│   │   ├── tickets/            # ticket list, create form, detail with live AI steps and review actions
+│   │   ├── kb/                 # knowledge base articles: list, add / edit sheet, delete
 │   │   ├── dashboard/          # /dashboard: KPI cards, count bar charts, URL-bound range picker
 │   │   ├── users/              # /users: list with filters, add / edit sheet, delete
 │   │   └── roles/              # /roles: fixed roles, Edit opens the rights grid
@@ -122,10 +140,12 @@ react-router-vite-library/
 
 Requires Node ≥ 22.22 (Node 24 recommended).
 
+The easiest way is the whole stack from the repo root: `docker compose up --build` (see the root
+`README.md`); the app is then on http://localhost:5173. To run only the frontend on your machine:
+
 ```bash
-cp -r react-router-vite-library my-app && cd my-app
-git init                    # Husky hooks install from `prepare` once there is a git repo
-npm install
+cd frontend
+npm install                 # also installs the Husky hooks (git root is the parent folder)
 cp .env.example .env        # keep VITE_API_URL empty so the dev proxy is used
 npm run dev                 # http://localhost:5173 (services on :8001 and :8000)
 ```
@@ -134,6 +154,14 @@ The proxy targets default to `http://localhost:8001` (auth) and `http://localhos
 (tickets). Override them with the shell variables `AUTH_API_PROXY` and `TICKET_API_PROXY`; Docker
 Compose sets them to the service names. After a change to `vite.config.ts`, rebuild the container
 (`docker compose up -d --build frontend`).
+
+## Environment variables
+
+| Variable | Where it is read | Default | Meaning |
+| --- | --- | --- | --- |
+| `VITE_API_URL` | `.env`, bundled into the app | empty | API base. Keep it empty: the browser calls its own origin and the dev proxy forwards `/api` |
+| `AUTH_API_PROXY` | shell / Docker env, `vite.config.ts` | `http://localhost:8001` | Where the proxy sends `/api/auth`, `/api/users`, `/api/roles`, `/api/permissions` |
+| `TICKET_API_PROXY` | shell / Docker env, `vite.config.ts` | `http://localhost:8000` | Where the proxy sends every other `/api` path (tickets, KB, analytics) |
 
 `.env` holds public client config only (it is bundled into the browser build): never put secrets
 there. `.env` is gitignored and Claude is denied reading it (`.claude/settings.json`).

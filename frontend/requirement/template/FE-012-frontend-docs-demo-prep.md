@@ -11,7 +11,7 @@
 | Estimate        | 3 h (Day 19 shared with BE-016, 5 h) |
 | Actual          | -                                    |
 | Owner           | Hardik Rajput                        |
-| Status          | Not Started                          |
+| Status          | In Progress                          |
 | Depends on      | FE-011                               |
 | Blocks          | FE-013                               |
 
@@ -34,10 +34,18 @@ Frontend docs are current and the demo flow is scripted screen by screen.
 
 ## Acceptance criteria
 
-- [ ] README and feature docs match the shipped screens.
+- [x] README and feature docs match the shipped screens.
 - [ ] Demo script UI steps run without surprises on a clean stack.
 
 ## Definition of done
 
 - [ ] Acceptance criteria met
 - [ ] Status and actual hours updated in the POC plan sheet
+
+## Changed during build
+
+- `frontend/README.md`: new Screens table (path, right, API calls) and Environment variables table; Setup now
+  starts from `cd frontend` (the starter copy step is gone).
+- New feature doc `frontend/docs/features/dashboard.md`; tickets and kb docs already existed (Phases 5 and 10).
+- The UI steps for each showcase ticket are in the root `docs/demo-script.md`.
+- The frontend container check in a clean build waits for Docker.
