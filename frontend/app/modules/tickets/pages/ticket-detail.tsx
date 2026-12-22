@@ -14,6 +14,7 @@ import { apiGet } from '~/shared/lib/api';
 import type { TicketDetail as Ticket } from '~/shared/lib/api-types';
 
 import { AgentStepTracker } from '../components/agent-step-tracker';
+import { AiFlowCard } from '../components/ai-flow-card';
 import { AiResultCard } from '../components/ai-result-card';
 import { ReviewPanel } from '../components/review-panel';
 import { TicketBanners } from '../components/ticket-banners';
@@ -53,9 +54,9 @@ export async function clientLoader({
  * @author Hardiksinh Rajput
  * @maintainer Hardiksinh Rajput
  * @since 2026-12-14
- * @updated 2026-12-21
+ * @updated 2026-12-22
  * @description Ticket detail at `/tickets/:id` (FE-005, FE-006, FE-007). Left: the customer's
- * message and the AI result with sources. Right: live AI progress and the draft with the review
+ * message, the live AI flow chart and the AI result with sources. Right: live AI progress and the draft with the review
  * actions. Below `lg` the right column stacks under the left one.
  */
 export default function TicketDetailPage() {
@@ -84,6 +85,7 @@ export default function TicketDetailPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="space-y-6">
           <TicketMessageCard ticket={ticket} />
+          <AiFlowCard key={ticket.latest_run?.id ?? 'none'} ticketId={ticket.id} />
           <AiResultCard ticket={ticket} />
         </div>
         <div className="space-y-6">

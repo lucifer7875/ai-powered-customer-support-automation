@@ -78,7 +78,7 @@ The demo walk-through is [docs/demo-script.md](docs/demo-script.md).
 | `POSTGRES_PORT` | `5433` | Host port of the database (5433 avoids a local Postgres on 5432) |
 | `SUPERADMIN_NAME`, `SUPERADMIN_EMAIL` | `Super Admin`, `admin@example.com` | First Super Admin, created when none exists |
 | `SUPERADMIN_PASSWORD` | empty | Its password (8-15 chars, upper, lower, number, special). Empty: no user is created |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | empty | Real email server; empty sends everything to Mailpit |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | empty | Real email server for both services (password emails and customer ticket emails); empty sends everything to Mailpit |
 | `SMTP_USE_SSL`, `SMTP_USE_TLS` | `false` | SSL (port 465, e.g. Gmail) or STARTTLS (port 587) |
 | `SMTP_FROM` | empty | Sender, e.g. `SupportDesk <you@example.com>` |
 

@@ -33,6 +33,15 @@ services:
       CORS_ORIGINS: http://localhost:5173
       # Public key from the auth service, to check the access_token cookie (BE-023).
       JWT_PUBLIC_KEY_PATH: /keys/jwt_public.pem
+      # Customer emails (received, approved reply, resolved): the same SMTP_* keys as the auth
+      # service. Mailpit by default; real email when the root .env sets SMTP_*.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_USE_SSL: ${SMTP_USE_SSL:-false}
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-false}
+      SMTP_FROM: ${SMTP_FROM:-SupportDesk <no-reply@supportdesk.local>}
     # Migrate, seed the knowledge base when it is empty (BE-016; skipped without VOYAGE_API_KEY, and a
     # Voyage error is logged without stopping the API), then run with auto-reload on code changes.
     command: >

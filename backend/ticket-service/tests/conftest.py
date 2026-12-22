@@ -3,12 +3,14 @@
 A test RS256 key pair stands in for the auth service: `make_token` signs access tokens with it,
 and `client` is logged in with every permission (use `client.cookies.clear()` to log out).
 
+Customer emails go to a fake SMTP server (`sent_emails` lists them), never a real one.
 The background AI runner uses the test database and a fake Flow (no LLM call ever): tests that
 care about the pipeline replace `runner.run_ticket_flow` themselves.
 """
 
 from collections.abc import Callable, Generator
 from datetime import UTC, datetime, timedelta
+from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +30,7 @@ from app.core.config import settings
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.services import runner
+from app.services import customer_email, runner
 
 # The same keys the auth service puts in a Super Admin token (auth-service/app/core/permissions.py).
 ALL_PERMISSIONS = [
@@ -127,6 +129,32 @@ def _flow_not_configured(*args: Any, **kwargs: Any) -> TicketFlowState:
 def _runner_uses_test_db(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(runner, "SessionLocal", TestSessionLocal)
     monkeypatch.setattr(runner, "run_ticket_flow", _flow_not_configured)
+
+
+class FakeSmtp:
+    """Stands in for the SMTP server: keeps every sent message in `sent`."""
+
+    sent: list[EmailMessage] = []
+
+    def __enter__(self) -> "FakeSmtp":
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        return None
+
+    def login(self, user: str, password: str) -> None:
+        return None
+
+    def send_message(self, message: EmailMessage) -> None:
+        FakeSmtp.sent.append(message)
+
+
+@pytest.fixture(autouse=True)
+def sent_emails(monkeypatch: pytest.MonkeyPatch) -> list[EmailMessage]:
+    """No test ever talks to a real SMTP server; tests read the emails from this list."""
+    FakeSmtp.sent = []
+    monkeypatch.setattr(customer_email, "_connect", FakeSmtp)
+    return FakeSmtp.sent
 
 
 @pytest.fixture

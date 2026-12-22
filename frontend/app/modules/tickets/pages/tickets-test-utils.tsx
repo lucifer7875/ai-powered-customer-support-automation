@@ -2,6 +2,7 @@
 import { http, HttpResponse } from 'msw';
 
 import type {
+  AiTrace,
   CurrentUser,
   Page,
   RunStatusResponse,
@@ -38,6 +39,7 @@ export const TICKET: TicketDetail = {
   sentiment: 'NEGATIVE',
   confidence: 0.87,
   classification_reasoning: 'Duplicate payment on the card.',
+  resolution_message: null,
   updated_at: '2026-12-20T10:01:00Z',
   latest_run: { id: 5, status: 'DONE', escalated: false, duration_ms: 12400, error_message: null },
   reply: {
@@ -108,8 +110,22 @@ export function serveTicket(ticket: TicketDetail = TICKET, status = DONE_STATUS)
       return HttpResponse.json(ticket);
     }),
     http.get(`*/api/tickets/${ticket.id}/status`, () => HttpResponse.json(status)),
+    http.get(`*/api/tickets/${ticket.id}/ai-trace`, () => HttpResponse.json(traceOf(status))),
   );
   return loads;
+}
+
+/** A plain AI trace that matches a run status (no outputs), for pages that do not test the flow. */
+export function traceOf(status: RunStatusResponse): AiTrace {
+  return {
+    run: status.run,
+    decision: null,
+    confidence_threshold: 0.6,
+    steps: status.steps.map((step) => ({ ...step, duration_ms: null, error: null })),
+    classification: null,
+    articles: [],
+    draft: null,
+  };
 }
 
 export function renderTickets(entry: string, user: CurrentUser = makeUser()) {

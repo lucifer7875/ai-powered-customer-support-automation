@@ -11,6 +11,7 @@ import type {
   TicketCategory,
   TicketPriority,
   TicketStatus,
+  TraceOutcome,
 } from '~/shared/lib/api-types';
 
 export const TICKET_STATUS_LABEL: Record<TicketStatus, string> = {
@@ -106,4 +107,18 @@ export const STEP_STATE_TONE: Record<StepState, Tone> = {
   DONE: 'success',
   FAILED: 'danger',
   SKIPPED: 'neutral',
+};
+
+export const TRACE_OUTCOME_LABEL: Record<TraceOutcome, string> = {
+  RUNNING: 'Still running',
+  DRAFTED: 'Draft written',
+  ESCALATED: 'Sent to a person',
+  FAILED: 'Run failed',
+};
+
+export const TRACE_OUTCOME_TONE: Record<TraceOutcome, Tone> = {
+  RUNNING: 'info',
+  DRAFTED: 'success',
+  ESCALATED: 'warning',
+  FAILED: 'danger',
 };

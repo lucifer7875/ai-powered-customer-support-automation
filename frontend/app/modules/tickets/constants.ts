@@ -27,6 +27,8 @@ export const TICKET_LIMITS = {
 /** Review limits: the same as the server (`ApproveRequest`, `RejectRequest`). */
 export const REPLY_MAX = 5000;
 export const REJECT_REASON = { min: 5, max: 500 } as const;
+/** Optional message emailed on resolve: the same as the server (`ResolveRequest`). */
+export const RESOLVE_MESSAGE_MAX = 5000;
 
 // Live updates (templates/live-updates.md rule 2).
 export const RUN_STATUS_POLL_MS = 2500;

@@ -44,6 +44,8 @@ class Ticket(Base, TimestampMixin):
     sentiment: Mapped[Sentiment | None] = mapped_column(str_enum(Sentiment))
     confidence: Mapped[float | None]
     classification_reasoning: Mapped[str | None] = mapped_column(Text)
+    # What the reviewer wrote to the customer when resolving (emailed); null = the plain note.
+    resolution_message: Mapped[str | None] = mapped_column(Text)
 
     runs: Mapped[list["AiRun"]] = relationship(
         back_populates="ticket", cascade="all, delete-orphan", passive_deletes=True

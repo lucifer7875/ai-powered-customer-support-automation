@@ -107,6 +107,35 @@ def test_create_returns_queued_run_then_background_drafts(
     ]
 
 
+def test_ai_trace_explains_the_finished_run(
+    client: TestClient, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reset = add_article(db, "Resetting your password")
+    monkeypatch.setattr(runner, "run_ticket_flow", drafting_flow([reset.id], {reset.id: 0.69}))
+    ticket_id = client.post("/api/tickets", json=NEW_TICKET).json()["id"]
+
+    response = client.get(f"/api/tickets/{ticket_id}/ai-trace")
+
+    assert response.status_code == 200
+    trace = response.json()
+    assert trace["decision"]["outcome"] == "DRAFTED"
+    assert [step["agent"] for step in trace["steps"]] == [
+        "CLASSIFIER",
+        "KB_SEARCHER",
+        "REPLY_WRITER",
+    ]
+    assert trace["classification"]["category"] == "ACCOUNT"
+    assert trace["articles"][0]["score"] == 0.69
+    assert trace["confidence_threshold"] == 0.6
+
+
+def test_ai_trace_of_unknown_ticket_is_404(client: TestClient) -> None:
+    response = client.get("/api/tickets/9999/ai-trace")
+
+    assert response.status_code == 404
+    assert response.json()["code"] == "NOT_FOUND"
+
+
 def test_failed_run_is_shown_on_the_ticket(client: TestClient) -> None:
     # conftest's default fake Flow fails every run ("No LLM in tests").
     ticket_id = client.post("/api/tickets", json=NEW_TICKET).json()["id"]

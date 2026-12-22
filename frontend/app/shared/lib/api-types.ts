@@ -129,6 +129,8 @@ export interface TicketDetail extends TicketListItem {
   sentiment: Sentiment | null;
   confidence: number | null;
   classification_reasoning: string | null;
+  /** What the reviewer emailed when resolving; null when the short "resolved" email was sent. */
+  resolution_message: string | null;
   updated_at: string;
   latest_run: TicketRun | null;
   reply: TicketReply | null;
@@ -138,6 +140,11 @@ export interface TicketDetail extends TicketListItem {
 /** Body of `POST /api/tickets/{id}/approve`: no `body` = send the draft as it is. */
 export interface ApproveInput {
   body?: string;
+}
+
+/** Body of `POST /api/tickets/{id}/resolve`: no `message` = a short "resolved" email. */
+export interface ResolveInput {
+  message?: string;
 }
 
 /** Body of `POST /api/tickets/{id}/reject`. */
@@ -164,6 +171,54 @@ export interface RunStatusResponse {
     started_at: string | null;
     finished_at: string | null;
   }[];
+}
+
+/** How a finished run ended, from `GET /api/tickets/{id}/ai-trace`. */
+export type TraceOutcome = 'RUNNING' | 'DRAFTED' | 'ESCALATED' | 'FAILED';
+
+/** One article the KB Searcher picked, with its similarity score (0-1) and why it helps. */
+export interface TraceArticle {
+  id: number;
+  title: string;
+  score: number;
+  reason: string;
+}
+
+/**
+ * `GET /api/tickets/{id}/ai-trace`: what each agent produced in the latest run and why the run
+ * ended as it did. `decision.reason` is written by the server; `run` is null when the AI never ran.
+ */
+export interface AiTrace {
+  run: {
+    id: number;
+    status: RunStatus;
+    started_at: string | null;
+    finished_at: string | null;
+    duration_ms: number | null;
+    error_message: string | null;
+  } | null;
+  decision: { outcome: TraceOutcome; reason: string } | null;
+  /** The current `CONFIDENCE_THRESHOLD` (0-1): below it the AI does not draft. */
+  confidence_threshold: number;
+  /** In pipeline order; `error` is the error type of a FAILED step. */
+  steps: {
+    agent: AgentName;
+    state: StepState;
+    started_at: string | null;
+    finished_at: string | null;
+    duration_ms: number | null;
+    error: string | null;
+  }[];
+  classification: {
+    category: TicketCategory;
+    priority: TicketPriority;
+    sentiment: Sentiment;
+    confidence: number;
+    reasoning: string;
+  } | null;
+  articles: TraceArticle[];
+  /** The Reply Writer's draft, also when it was not used (`grounded` false). */
+  draft: { body: string; source_article_ids: number[]; grounded: boolean } | null;
 }
 
 // ---------- Analytics (`/api/analytics`, ticket service) ----------
